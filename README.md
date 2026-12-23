@@ -1,4 +1,7 @@
-# ReCoTurn — Local SDK (`0.1.48`)
+# ReCoTurn — Local SDK (`0.1.49`)
+
+[![CI](https://github.com/crbazevedo/ReCoTurn/actions/workflows/ci.yml/badge.svg)](https://github.com/crbazevedo/ReCoTurn/actions/workflows/ci.yml)
+[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-106452)](https://crbazevedo.github.io/ReCoTurn/)
 
 Minimal, zero-dependency, event-sourced turn-coordination room for humans and AI agents.
 
