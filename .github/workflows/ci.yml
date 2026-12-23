@@ -16,4 +16,4 @@ jobs:
           node-version: 24
       - run: npm run verify
       - run: node --test test/topic.test.mjs test/oficina-viva.test.mjs
-      - run: node bench.mjs
+      - run: node bench/bench.mjs
