@@ -41,7 +41,7 @@ try {
 }
 
 // 3. Example CLI smoke
-runStep('example:from-events', process.execPath, ['example-from-events.mjs'])
-runStep('example:return-expired', process.execPath, ['example-return-expired.mjs'])
+runStep('example:from-events', process.execPath, ['examples/example-from-events.mjs'])
+runStep('example:return-expired', process.execPath, ['examples/example-return-expired.mjs'])
 
 console.log('ReCoTurn 0.1.49 verify: ALL CHECKS PASSED')
