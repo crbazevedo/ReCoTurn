@@ -1,142 +1,735 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ReCoTurn · Coordenação de turnos orientada a eventos</title>
+<title>ReCoTurn · Manifesto, model architecture, archetypes, and tutorials</title>
 <link rel="stylesheet" href="estilo.css">
 <body>
-<header>
-  <strong>◉ &nbsp; ReCoTurn</strong>
-  <nav aria-label="Seções">
-    <a href="#conceito">Conceito</a>
-    <a href="#tutorial">Tutorial</a>
-    <a href="#retorno">Retorno</a>
-    <a href="#replicacao">Replicação</a>
-    <a href="#persistencia">Persistência</a>
-    <a href="#limites">Limites</a>
-  </nav>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#"><span>◉</span>ReCoTurn</a>
+    <nav aria-label="Top sections">
+      <a href="#manifesto">Manifesto</a>
+      <a href="#triad">The Triad</a>
+      <a href="#ai-stack">AI Stack</a>
+      <a href="#archetypes">Archetypes</a>
+      <a href="#tutorials">Tutorials</a>
+      <a href="#literature">Literature</a>
+    </nav>
+  </div>
 </header>
 
-<main>
-<article>
-  <p class="tag">ReCoTurn &nbsp; / &nbsp; SDK local · v0.1.49</p>
-  <h1>Dar a vez sem perder o que mudou no caminho</h1>
-  <p class="lead">Quando vários agentes dividem a mesma conversa, pedir a palavra é fácil. Difícil é permitir que alguém mude de ideia antes de falar — e manter um registro confiável de tudo o que aconteceu.</p>
-  <p>ReCoTurn é uma sala local de coordenação de turnos em JavaScript puro, sem dependências externas. Cada ação gera um evento imutável com número sequencial (<code>seq</code>). O estado atual — fila, vez aberta, retorno pendente e impressões — é sempre uma consequência verificável desse log.</p>
+<div class="layout">
+  <aside class="index" aria-label="Documentation index">
+    <p class="idx-title">Index</p>
+    <p class="idx-group">Part I · Vision &amp; Manifesto</p>
+    <a href="#manifesto"><span>01</span>Why turn-taking matters</a>
+    <a href="#cognitive"><span>02</span>Cognitive loop &amp; non-attachment</a>
+    <a href="#council"><span>03</span>Decoupled moderation &amp; LLM Council</a>
+    <a href="#invariants"><span>04</span>Nine invariants</a>
+    <a href="#triad"><span>05</span>ReCoTurn, Convene &amp; Continuum</a>
+    <p class="idx-group">Part II · Architecture &amp; Models</p>
+    <a href="#ai-stack"><span>04</span>Live voice, LLMs &amp; decision models</a>
+    <a href="#canonical"><span>05</span>Canonical diagrams</a>
+    <a href="#clocks"><span>06</span>Multi-clock execution</a>
+    <a href="#contracts"><span>07</span>Schemas &amp; contracts</a>
+    <p class="idx-group">Part III · Archetypes (Diagram + Code)</p>
+    <a href="#arch-1"><span>08</span>A1 · Executive deliberation</a>
+    <a href="#arch-2"><span>09</span>A2 · Live classroom &amp; mentoring</a>
+    <a href="#arch-3"><span>10</span>A3 · Engineering incident bridge</a>
+    <a href="#arch-4"><span>11</span>A4 · Structured interview panel</a>
+    <a href="#arch-5"><span>12</span>A5 · Peer code-review council</a>
+    <a href="#arch-6"><span>13</span>A6 · Multi-agent research swarm</a>
+    <a href="#arch-7"><span>14</span>A7 · Real-Time Voice LLM Council</a>
+    <p class="idx-group">Part IV · Tutorials (Diagram + Code)</p>
+    <a href="#tutorials"><span>14</span>T1 · First room &amp; fairness</a>
+    <a href="#t2"><span>15</span>T2 · Concurrent topics</a>
+    <a href="#t3"><span>16</span>T3 · Explicit return windows</a>
+    <a href="#t4"><span>17</span>T4 · Async negotiation &amp; override</a>
+    <a href="#t5"><span>18</span>T5 · Live replication &amp; JSONL</a>
+    <a href="#t6"><span>19</span>T6 · Adversarial race testing</a>
+    <p class="idx-group">Part V · Grounding &amp; Research</p>
+    <a href="#metrics"><span>20</span>Evaluation metrics for AI engineers</a>
+    <a href="#boundaries"><span>21</span>Explicit boundaries</a>
+    <a href="#literature"><span>22</span>Literature &amp; references</a>
+  </aside>
 
-  <section id="conceito">
-    <h2>01 &nbsp; Uma conversa, três momentos</h2>
-    <p>O nome resume o desenho: <strong>Reflect</strong> (formar uma impressão), <strong>Coordinate</strong> (disputar um lugar na fila sem interromper quem fala) e <strong>Turn</strong> (receber uma oferta explícita e decidir se a usa).</p>
-    <figure class="flow">
-      <div class="flow-row">
-        <span>Reflect<br><small>impress()</small></span>
-        <b>→</b>
-        <span class="hi">Coordinate<br><small>request / revise</small></span>
-        <b>→</b>
-        <span class="dark">Turn<br><small>grant / start / yield</small></span>
+  <main>
+  <article>
+    <p class="tag">ReCoTurn &nbsp;/&nbsp; Manifesto, AI Architecture &amp; SDK · v0.1.49</p>
+    <h1>Think while listening. Speak only when it still matters.</h1>
+    <p class="lead">Voice is only one surface of conversation. The deeper systems problem is letting live voice models, reasoning LLMs, and fast decision models share a room — revising beliefs before speaking, competing fairly for a single floor, and preserving a replayable record of every change of mind.</p>
+    <p><strong>ReCoTurn</strong> separates three acts that typical agent loops blur together: <strong>Reflect</strong> (update an impression without claiming the floor), <strong>Coordinate</strong> (queue, revise, or withdraw topic-scoped requests), and <strong>Turn</strong> (issue an explicit offer, revalidate it, speak, and yield).</p>
+
+    <section id="manifesto">
+      <h2><span class="num">01</span>Manifesto: why turn-taking is a first-class systems problem</h2>
+      <p class="quote">An agent should be able to disagree with a claim, prepare an intervention, hear new evidence, withdraw the intervention — and still keep its disagreement intact.</p>
+      <p>Chat arrays serialize agents as paragraph emitters. Real collaboration operates differently: evidence arrives mid-utterance, intentions expire before the floor opens, silence is ambiguous, and reasoning runs in parallel while official room state changes serially.</p>
+      <div class="grid3">
+        <div class="card"><small>REFLECT</small><b>What changed?</b><p>Update a revisable impression while listening — never interrupting an active speaker.</p></div>
+        <div class="card"><small>COORDINATE</small><b>Who speaks next?</b><p>Arbitrate topic-scoped requests, urgency revisions, and arrival-ID tie-breaking.</p></div>
+        <div class="card"><small>TURN</small><b>Still relevant?</b><p>Grant explicitly, revalidate against fresh state, speak, yield, or open a return window.</p></div>
       </div>
-      <figcaption>Figura 1 · A impressão não concede a vez. Um pedido entra na fila ordenada por urgência e ID de chegada. Só <code>grant()</code> oferece o turno.</figcaption>
-    </figure>
-    <div class="choices">
-      <p><b>Impressão</b><span><code>impress(nome, texto)</code> guarda uma nota curta (até 280 caracteres). Serve para registrar objeções ou dúvidas sem entrar na fila.</span></p>
-      <p><b>Urgência</b><span><code>alta</code>, <code>media</code>, <code>incerta</code> e <code>baixa</code>. Em caso de empate, vence quem pediu primeiro (menor ID).</span></p>
-      <p><b>Tokens</b><span><code>request</code> e <code>revise</code> devolvem objetos congelados com <code>id</code> e <code>version</code>. Um token antigo devolve <code>null</code> ou <code>false</code> sem alterar a sala.</span></p>
-    </div>
-  </section>
+    </section>
 
-  <section id="tutorial">
-    <h2>02 &nbsp; Tutorial: sua primeira sala em cinco minutos</h2>
-    <p>Imagine Lia, Rui e Bia analisando um piloto. Rui pediu a vez com urgência <code>incerta</code> porque ainda faltam dados. Enquanto Lia tem a oferta aberta, Rui confirma o problema e revisa seu pedido para <code>media</code>.</p>
-    <figure>
-<pre><code>import { Room } from './room.mjs'
+    <section id="cognitive">
+      <h2><span class="num">02</span>A cognitive point of view: reasoning while listening</h2>
+      <p>Classic voice agents stall on total silence before they even begin to think — or rush to interrupt on crude silence thresholds. In human cognition, <strong>comprehension and planning overlap continuously</strong> (Levinson, 2016; Pickering &amp; Garrod, 2013): you begin forming a provisional hypothesis mid-sentence, test it against the next phrase, and silently drop it if the speaker resolves your concern before finishing.</p>
+      <p>That creates a deeper challenge than parallelism itself: <strong>knowing when an idea has expired and letting it go without attachment</strong>. Without explicit revision and revocation, a multi-agent room degenerates into a queue of robots waiting to deliver pre-baked monologues whose premises already collapsed. ReCoTurn treats every mental object as revisable and disposable:</p>
+      <figure class="diagram">
+        <svg viewBox="0 0 720 184" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cognitive interplay loop: listen, form impression, hypothesize, intend, revise or revoke">
+          <defs>
+            <marker id="cog" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 8 5 L 0 9 z" fill="#106452"/>
+            </marker>
+            <marker id="cogm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 8 5 L 0 9 z" fill="#7c968f"/>
+            </marker>
+          </defs>
+          <rect x="14" y="28" width="114" height="54" rx="8" fill="#102f32"/>
+          <text x="71" y="52" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#e1f6ec">Listen</text>
+          <text x="71" y="69" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#a8d5c2">live chunk</text>
+
+          <line x1="128" y1="55" x2="152" y2="55" stroke="#106452" stroke-width="1.6" marker-end="url(#cog)"/>
+          <rect x="155" y="28" width="122" height="54" rx="8" fill="#dfede4" stroke="#106452"/>
+          <text x="216" y="52" text-anchor="middle" font-family="Georgia,serif" font-size="12.5" fill="#143639">Impression</text>
+          <text x="216" y="69" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#106452">provisional</text>
+
+          <line x1="277" y1="55" x2="301" y2="55" stroke="#106452" stroke-width="1.6" marker-end="url(#cog)"/>
+          <rect x="304" y="28" width="122" height="54" rx="8" fill="#f3f1e8" stroke="#c8d4ce"/>
+          <text x="365" y="52" text-anchor="middle" font-family="Georgia,serif" font-size="12.5" fill="#143639">Hypothesis</text>
+          <text x="365" y="69" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#526b67">on the fly</text>
+
+          <line x1="426" y1="55" x2="450" y2="55" stroke="#106452" stroke-width="1.6" marker-end="url(#cog)"/>
+          <rect x="453" y="28" width="114" height="54" rx="8" fill="#f6cc80" stroke="#d8ae61"/>
+          <text x="510" y="52" text-anchor="middle" font-family="Georgia,serif" font-size="12.5" fill="#143639">Intention</text>
+          <text x="510" y="69" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#4f3d16">request()</text>
+
+          <line x1="567" y1="55" x2="591" y2="55" stroke="#106452" stroke-width="1.6" marker-end="url(#cog)"/>
+          <rect x="594" y="28" width="112" height="54" rx="8" fill="#102f32"/>
+          <text x="650" y="52" text-anchor="middle" font-family="Georgia,serif" font-size="12.5" fill="#e1f6ec">Converge</text>
+          <text x="650" y="69" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#a8d5c2">speak | wait</text>
+
+          <!-- Feedback revocation arc -->
+          <path d="M 650 82 L 650 132 L 71 132 L 71 86" fill="none" stroke="#7c968f" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#cogm)"/>
+          <rect x="206" y="114" width="308" height="32" rx="6" fill="#fffdf7" stroke="#aec5bb"/>
+          <text x="360" y="134" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" fill="#143639">new chunk revises or revokes <strong>all</strong> of the above (revise / withdraw)</text>
+          <text x="360" y="168" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#526b67">choosing intentional silence via Decisions is a first-class outcome, not a failure</text>
+        </svg>
+        <figcaption>Figure 1a · Every incoming conversational chunk can reinforce, revise, or discard impressions, hypotheses, and pending intentions — converging on speaking, waiting, or staying silent.</figcaption>
+      </figure>
+      <p>Notice the role of a <strong>fast parallel Decisions channel per agent</strong>. Rather than tuning fragile heuristic timers for how long to wait before speaking, each agent evaluates <em>pertinence and relevance</em> concurrently against what just happened. Deciding to stay silent when another participant already covered the point is treated as an intelligent action worth as much as a sharp answer.</p>
+    </section>
+
+    <section id="council">
+      <h2><span class="num">03</span>Decoupled moderation &amp; the Real-Time Voice LLM Council</h2>
+      <p>Because the room's arbitration layer is decoupled from every individual agent's eagerness to speak, a moderator policy can respond dynamically to human provocations or sudden topic shifts. Imagine a human interrupting mid-meeting with a sharp question: Agent B was sitting at <strong>queue position 2</strong>, yet its revised objection suddenly addresses the provocation directly. ReCoTurn lets the room promote Agent B ahead of position 1 without erasing position 1's request or breaking the audio channel.</p>
+      <p>That exact property makes ReCoTurn a clean runtime for a <strong>real-time Voice LLM Council</strong>: multiple diverse models listen continuously, form independent critiques in parallel, escalate only material disagreements, and arbitrate turns through explicit protocols instead of chaotic talking-over or rigid round-robin monologues.</p>
+    </section>
+
+    <section id="invariants">
+      <h2><span class="num">04</span>The nine invariants</h2>
+      <ol>
+        <li><strong>Single active speaker (by default):</strong> at most one open offer or active turn exists at once.</li>
+        <li><strong>Human precedence:</strong> a host can pause or interrupt without losing queued agent requests.</li>
+        <li><strong>Mid-negotiation withdrawal:</strong> requests may be withdrawn while an async grant is in flight.</li>
+        <li><strong>Stale tokens fail closed:</strong> frozen tokens carry <code>id</code> and <code>version</code>; obsolete callers return <code>null</code>/<code>false</code>.</li>
+        <li><strong>Yielding preserves belief:</strong> ceding the floor does not erase an agent's impression.</li>
+        <li><strong>Temporal grounding:</strong> impressions reference only evidence available up to their observation point.</li>
+        <li><strong>Fail-conservative interruptions:</strong> decision timeouts preserve the current speaker.</li>
+        <li><strong>Silence is never agreement:</strong> absence of a request never implies that a listener endorses what the active speaker just claimed.</li>
+        <li><strong>Fairness for cautious agents:</strong> revising urgency keeps arrival <code>id</code> intact.</li>
+      </ol>
+    </section>
+
+    <section id="triad">
+      <h2><span class="num">03</span>The three-SDK horizon: ReCoTurn, Convene &amp; Continuum</h2>
+      <figure class="diagram">
+        <svg viewBox="0 0 720 198" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ReCoTurn Convene Continuum triad">
+          <rect x="14" y="16" width="218" height="142" rx="10" fill="#102f32"/>
+          <text x="123" y="38" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#a8d5c2">MILLISECONDS → SECONDS</text>
+          <text x="123" y="68" text-anchor="middle" font-family="Georgia,serif" font-size="22" fill="#e1f6ec">ReCoTurn</text>
+          <text x="123" y="94" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#c9eadb">Impression · Request · Turn</text>
+          <text x="123" y="118" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#89baa6">“Should I ask for the floor?”</text>
+          <text x="123" y="142" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#f6cc80">implemented in this repo</text>
+
+          <rect x="251" y="16" width="218" height="142" rx="10" fill="#f6cc80" stroke="#d8ae61"/>
+          <text x="360" y="38" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#634c1c">MINUTES → HOURS</text>
+          <text x="360" y="68" text-anchor="middle" font-family="Georgia,serif" font-size="22" fill="#143639">Convene</text>
+          <text x="360" y="94" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#3a2d10">Session · Stage · Protocol</text>
+          <text x="360" y="118" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#4f3d16">“Which stage comes next?”</text>
+          <text x="360" y="142" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#634c1c">companion horizon</text>
+
+          <rect x="488" y="16" width="218" height="142" rx="10" fill="#dfede4" stroke="#106452"/>
+          <text x="597" y="38" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#106452">HOURS → MONTHS</text>
+          <text x="597" y="68" text-anchor="middle" font-family="Georgia,serif" font-size="22" fill="#143639">Continuum</text>
+          <text x="597" y="94" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#234542">Initiative · Commitment</text>
+          <text x="597" y="118" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#355653">“Was the promise delivered?”</text>
+          <text x="597" y="142" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#106452">companion horizon</text>
+
+          <rect x="14" y="168" width="692" height="20" rx="5" fill="#f3f1e8" stroke="#d5e2db"/>
+          <text x="360" y="182" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#3d5654">Decoupling horizons lets classrooms, incident bridges, and design reviews share ReCoTurn with different protocols above it.</text>
+        </svg>
+        <figcaption>Figure 1 · Only the foundational turn-coordination core (ReCoTurn) lives in this repository.</figcaption>
+      </figure>
+    </section>
+
+    <section id="ai-stack">
+      <h2><span class="num">04</span>Overall AI architecture: live voice, LLMs &amp; decision models</h2>
+      <p>For AI research engineers, the central design insight is <strong>model specialization by latency budget</strong>. A single frontier reasoning model should not handle PCM audio streaming, background reflection, <em>and</em> sub-second interruption arbitration simultaneously.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 720 286" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Full AI stack with live voice models, reasoning LLMs, decision models, tools, and ReCoTurn Core">
+          <defs>
+            <marker id="aiarr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 8 5 L 0 9 z" fill="#106452"/>
+            </marker>
+          </defs>
+          <!-- Layer labels -->
+          <rect x="12" y="12" width="696" height="64" rx="9" fill="#f3f1e8" stroke="#d5e2db"/>
+          <text x="26" y="30" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#526b67" letter-spacing="1">HOST ADAPTERS · REAL-TIME I/O &amp; TOOLS</text>
+          <rect x="26" y="38" width="154" height="28" rx="6" fill="#fffdf7" stroke="#aec5bb"/>
+          <text x="103" y="56" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">Live Voice (WebRTC/WS)</text>
+          <rect x="196" y="38" width="154" height="28" rx="6" fill="#fffdf7" stroke="#aec5bb"/>
+          <text x="273" y="56" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">Human Mic / Override</text>
+          <rect x="366" y="38" width="154" height="28" rx="6" fill="#fffdf7" stroke="#aec5bb"/>
+          <text x="443" y="56" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">MCP / Tool Clients</text>
+          <rect x="536" y="38" width="154" height="28" rx="6" fill="#fffdf7" stroke="#aec5bb"/>
+          <text x="613" y="56" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">A2A External Agents</text>
+
+          <!-- Model Tier -->
+          <rect x="12" y="96" width="696" height="74" rx="9" fill="#eef4f0" stroke="#c3d7ce"/>
+          <text x="26" y="114" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#106452" letter-spacing="1">MODEL TIER (SPECIALIZED BY LATENCY &amp; COST)</text>
+          <rect x="26" y="124" width="206" height="36" rx="7" fill="#fffdf7" stroke="#106452"/>
+          <text x="129" y="140" text-anchor="middle" font-family="Georgia,serif" font-size="12.5" fill="#143639">Live Voice Models</text>
+          <text x="129" y="154" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#455e5a">Gemini Live / OpenAI Realtime</text>
+          <rect x="257" y="124" width="206" height="36" rx="7" fill="#fffdf7" stroke="#106452"/>
+          <text x="360" y="140" text-anchor="middle" font-family="Georgia,serif" font-size="12.5" fill="#143639">Reasoning LLMs</text>
+          <text x="360" y="154" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#455e5a">fast structured reflection</text>
+          <rect x="488" y="124" width="206" height="36" rx="7" fill="#f6cc80" stroke="#d8ae61"/>
+          <text x="591" y="140" text-anchor="middle" font-family="Georgia,serif" font-size="12.5" fill="#143639">Decision Models</text>
+          <text x="591" y="154" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#4f3d16">interrupt / yield / abstain (&lt;800ms)</text>
+
+          <!-- Arrows down to core -->
+          <line x1="129" y1="160" x2="129" y2="190" stroke="#106452" stroke-width="1.6" marker-end="url(#aiarr)"/>
+          <line x1="360" y1="160" x2="360" y2="190" stroke="#106452" stroke-width="1.6" marker-end="url(#aiarr)"/>
+          <line x1="591" y1="160" x2="591" y2="190" stroke="#106452" stroke-width="1.6" marker-end="url(#aiarr)"/>
+
+          <!-- Core -->
+          <rect x="12" y="194" width="696" height="78" rx="10" fill="#102f32"/>
+          <text x="28" y="216" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#a8d5c2" letter-spacing="1">RECOTURN CORE (THIS REPO · ZERO DEPS · SERIALIZED STATE)</text>
+          <rect x="28" y="226" width="152" height="34" rx="6" fill="#1b484a"/>
+          <text x="104" y="247" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#e1f6ec">impress()</text>
+          <rect x="196" y="226" width="166" height="34" rx="6" fill="#1b484a"/>
+          <text x="279" y="247" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#e1f6ec">request / revise / withdraw</text>
+          <rect x="378" y="226" width="152" height="34" rx="6" fill="#1b484a"/>
+          <text x="454" y="247" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#e1f6ec">grant / start / yield</text>
+          <rect x="546" y="226" width="146" height="34" rx="6" fill="#0d2528" stroke="#468378"/>
+          <text x="619" y="247" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#a8d5c2">seq log · store.mjs</text>
+        </svg>
+        <figcaption>Figure 2 · Model-agnostic separation. Reasoning LLMs and Decision Models run concurrently in host adapters; ReCoTurn serializes only queue mutations, offers, and turn events.</figcaption>
+      </figure>
+    </section>
+
+    <section id="canonical">
+      <h2><span class="num">05</span>Canonical diagrams</h2>
+      <figure class="diagram">
+        <svg viewBox="0 0 720 198" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Canonical dual loop">
+          <defs>
+            <marker id="cd1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 8 5 L 0 9 z" fill="#106452"/>
+            </marker>
+          </defs>
+          <rect x="14" y="14" width="328" height="140" rx="10" fill="#f3f1e8" stroke="#c8d4ce"/>
+          <text x="178" y="34" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#526b67">INDIVIDUAL LOOP (PARALLEL)</text>
+          <rect x="30" y="54" width="84" height="42" rx="7" fill="#fffdf7" stroke="#aec5bb"/>
+          <text x="72" y="79" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#143639">Listen</text>
+          <line x1="114" y1="75" x2="130" y2="75" stroke="#106452" stroke-width="1.5" marker-end="url(#cd1)"/>
+          <rect x="133" y="54" width="88" height="42" rx="7" fill="#fffdf7" stroke="#aec5bb"/>
+          <text x="177" y="79" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#143639">Impress</text>
+          <line x1="221" y1="75" x2="237" y2="75" stroke="#106452" stroke-width="1.5" marker-end="url(#cd1)"/>
+          <rect x="240" y="54" width="84" height="42" rx="7" fill="#dfede4" stroke="#106452"/>
+          <text x="282" y="79" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#143639">Decide</text>
+          <path d="M 282 96 L 282 132 L 72 132 L 72 99" fill="none" stroke="#7c968f" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#cd1)"/>
+          <line x1="342" y1="75" x2="374" y2="75" stroke="#106452" stroke-width="2" marker-end="url(#cd1)"/>
+          <rect x="378" y="14" width="328" height="140" rx="10" fill="#e6efe9" stroke="#aec5bb"/>
+          <text x="542" y="34" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#102f32">COLLECTIVE LOOP (SERIALIZED)</text>
+          <rect x="394" y="54" width="68" height="42" rx="7" fill="#f6cc80" stroke="#d8ae61"/>
+          <text x="428" y="79" text-anchor="middle" font-family="Georgia,serif" font-size="12.5" fill="#143639">Queue</text>
+          <line x1="462" y1="75" x2="476" y2="75" stroke="#106452" stroke-width="1.5" marker-end="url(#cd1)"/>
+          <rect x="479" y="54" width="64" height="42" rx="7" fill="#fffdf7" stroke="#106452"/>
+          <text x="511" y="79" text-anchor="middle" font-family="Georgia,serif" font-size="12.5" fill="#143639">Offer</text>
+          <line x1="543" y1="75" x2="557" y2="75" stroke="#106452" stroke-width="1.5" marker-end="url(#cd1)"/>
+          <rect x="560" y="54" width="64" height="42" rx="7" fill="#102f32"/>
+          <text x="592" y="79" text-anchor="middle" font-family="Georgia,serif" font-size="12.5" fill="#e1f6ec">Speak</text>
+          <line x1="624" y1="75" x2="638" y2="75" stroke="#106452" stroke-width="1.5" marker-end="url(#cd1)"/>
+          <rect x="641" y="54" width="50" height="42" rx="7" fill="#dfede4" stroke="#106452"/>
+          <text x="666" y="79" text-anchor="middle" font-family="Georgia,serif" font-size="11.5" fill="#143639">Yield</text>
+          <rect x="14" y="166" width="692" height="20" rx="5" fill="#102f32"/>
+          <text x="360" y="180" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#c9eadb">immutable sequential event log: seq 1 · seq 2 · seq 3 · seq 4 · …</text>
+        </svg>
+        <figcaption>Figure 3 · Dual loop: parallel agent cognition meets serialized room arbitration.</figcaption>
+      </figure>
+    </section>
+
+    <section id="clocks">
+      <h2><span class="num">06</span>Multi-clock execution</h2>
+      <table>
+        <thead><tr><th>Layer</th><th>Timescale</th><th>Priority</th></tr></thead>
+        <tbody>
+          <tr><td>Audio capture / human override</td><td>Milliseconds (immediate)</td><td>Critical</td></tr>
+          <tr><td>Grant application &amp; token validation</td><td>Milliseconds</td><td>High</td></tr>
+          <tr><td>Interruption decision model</td><td>Hundreds of ms (e.g. &lt;800 ms)</td><td>High</td></tr>
+          <tr><td>Background LLM reflection</td><td>Seconds</td><td>Medium</td></tr>
+          <tr><td>MCP / external tool calls</td><td>Variable</td><td>Configurable</td></tr>
+          <tr><td>Memory summarization &amp; analytics</td><td>Off critical path</td><td>Low</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="contracts">
+      <h2><span class="num">07</span>Schemas, contracts &amp; causal coordinates</h2>
+      <p>Every request and turn in ReCoTurn carries a three-part causal coordinate: <code>seq</code> (global event order in the room log), <code>id</code> (immutable arrival order of the request), and <code>version</code> (revision counter for that specific request). Separating these three numbers eliminates an entire class of distributed bugs: a late callback holding an old <code>version</code> cannot overwrite a newer urgency, while a cautious participant who checks facts before escalating still keeps their original <code>id</code> in tie-breakers.</p>
+      <figure>
+<pre><code>// Frozen request / turn token
+{
+  participant: string,
+  urgency:     'alta' | 'media' | 'incerta' | 'baixa',
+  id:          number,   // monotonic arrival order (preserved across revise)
+  version:     number,   // starts at 1, increments on every revise()
+  topic?:      string,   // optional trimmed scope (1..120 chars)
+  phase?:      'granted' | 'active',
+  returnTo?:   string    // optional speaker to return to after yield
+}
+
+// Event log envelope (contiguous seq 1..N)
+{
+  seq:         number,   // global causal sequence number
+  type:        'impressed' | 'requested' | 'revised' | 'withdrawn' |
+               'granted'   | 'started'   | 'yielded' |
+               'returnResolved' | 'returnExpired',
+  participant: string,
+  ...payload
+}</code></pre>
+        <figcaption>Figure 4 · Optional fields (<code>topic</code>, <code>returnTo</code>) are omitted when unset, preserving byte-identical legacy logs.</figcaption>
+      </figure>
+    </section>
+
+    <!-- ARCHETYPES: 1 DIAGRAM + CODE EACH -->
+    <section id="arch-1">
+      <h2><span class="num">08</span>Archetype 1 · Executive deliberation</h2>
+      <figure class="diagram">
+        <svg viewBox="0 0 720 96" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Executive deliberation archetype">
+          <rect x="16" y="24" width="128" height="48" rx="8" fill="#f6cc80" stroke="#d8ae61"/>
+          <text x="80" y="52" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#143639">Human Host</text>
+          <rect x="172" y="24" width="110" height="48" rx="8" fill="#dfede4" stroke="#106452"/>
+          <text x="227" y="52" text-anchor="middle" font-family="Georgia,serif" font-size="12.5" fill="#143639">Product</text>
+          <rect x="302" y="24" width="124" height="48" rx="8" fill="#dfede4" stroke="#106452"/>
+          <text x="364" y="52" text-anchor="middle" font-family="Georgia,serif" font-size="12.5" fill="#143639">Engineering</text>
+          <rect x="446" y="24" width="110" height="48" rx="8" fill="#dfede4" stroke="#106452"/>
+          <text x="501" y="52" text-anchor="middle" font-family="Georgia,serif" font-size="12.5" fill="#143639">Quality</text>
+          <rect x="584" y="24" width="120" height="48" rx="8" fill="#102f32"/>
+          <text x="644" y="52" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#e1f6ec">Room Core</text>
+        </svg>
+        <figcaption>Figure 5 · Multiple specialists raise topic-scoped risks while the human host retains override precedence.</figcaption>
+      </figure>
+      <figure><pre><code>const room = new Room(['host', 'product', 'engineering', 'quality'])
+const kb = room.request('quality', 'media', { topic: 'keyboard' })
+room.request('quality', 'baixa', { topic: 'rollback' })
+room.withdraw(kb) // host resolved keyboard barrier; rollback stays queued</code></pre></figure>
+      <p><strong>How ReCoTurn helps:</strong> In fast executive reviews, topics overlap constantly and premises change mid-sentence. ReCoTurn lets specialists keep provisional concerns visible as impressions, escalate only concrete risks into topic-scoped requests, and cleanly drop resolved objections without losing track of unrelated blockers still waiting in the queue.</p>
+    </section>
+
+    <section id="arch-2">
+      <h2><span class="num">09</span>Archetype 2 · Live classroom &amp; mentoring</h2>
+      <figure class="diagram">
+        <svg viewBox="0 0 720 96" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Classroom mentoring archetype">
+          <rect x="16" y="24" width="144" height="48" rx="8" fill="#102f32"/>
+          <text x="88" y="52" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#e1f6ec">Mentor Agent</text>
+          <rect x="190" y="24" width="150" height="48" rx="8" fill="#f3f1e8" stroke="#c8d4ce"/>
+          <text x="265" y="52" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" fill="#143639">Silent impressions</text>
+          <rect x="370" y="24" width="154" height="48" rx="8" fill="#f6cc80" stroke="#d8ae61"/>
+          <text x="447" y="52" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" fill="#143639">Escalated hint (alta)</text>
+          <rect x="554" y="24" width="150" height="48" rx="8" fill="#dfede4" stroke="#106452"/>
+          <text x="629" y="52" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" fill="#143639">Student turn + return</text>
+        </svg>
+        <figcaption>Figure 6 · The mentor notes misconceptions quietly via <code>impress()</code> and intervenes only when productive.</figcaption>
+      </figure>
+      <figure><pre><code>const room = new Room(['mentor', 'alice', 'bruno'])
+room.impress('mentor', 'alice paused on negative sign; observe before interrupting')
+const hint = room.request('mentor', 'incerta', { topic: 'step-2' })
+room.revise(hint, 'alta') // error persisted across two attempts</code></pre></figure>
+      <p><strong>How ReCoTurn helps:</strong> Good mentoring depends on restraint. Instead of jumping in at the first mistake, the mentor records silent hypotheses via <code>impress()</code>, gives the learner space to self-correct, and escalates to a spoken turn only if the misconception persists — discarding the planned hint entirely if the student figures it out alone.</p>
+    </section>
+
+    <section id="arch-3">
+      <h2><span class="num">10</span>Archetype 3 · Engineering incident bridge</h2>
+      <figure class="diagram">
+        <svg viewBox="0 0 720 96" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Incident bridge archetype">
+          <rect x="16" y="24" width="160" height="48" rx="8" fill="#f3f1e8" stroke="#c8d4ce"/>
+          <text x="96" y="52" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#143639">monitor: latency</text>
+          <rect x="196" y="24" width="160" height="48" rx="8" fill="#f6cc80" stroke="#d8ae61"/>
+          <text x="276" y="52" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#143639">monitor: db-lock (alta)</text>
+          <rect x="376" y="24" width="160" height="48" rx="8" fill="#102f32"/>
+          <text x="456" y="52" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#e1f6ec">IC Grant</text>
+          <rect x="556" y="24" width="148" height="48" rx="8" fill="#dfede4" stroke="#106452"/>
+          <text x="630" y="52" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" fill="#143639">Postmortem JSONL</text>
+        </svg>
+        <figcaption>Figure 7 · Automated monitors escalate distinct failure topics without drowning the incident commander.</figcaption>
+      </figure>
+      <figure><pre><code>const room = new Room(['ic', 'monitor-api', 'sre'])
+room.request('monitor-api', 'media', { topic: 'p99-latency' })
+room.request('monitor-api', 'alta',  { topic: 'db-lock' })
+const offer = room.grant() // db-lock surfaces first automatically</code></pre></figure>
+      <p><strong>How ReCoTurn helps:</strong> During outages, automated monitors fire alerts faster than humans can listen. Scoping each alert by <code>topic</code> and sorting strictly by urgency guarantees that a critical database lock jumps ahead of secondary latency noise, while the sequential event log doubles as an exact, replayable postmortem timeline.</p>
+    </section>
+
+    <section id="arch-4">
+      <h2><span class="num">11</span>Archetype 4 · Structured interview panel</h2>
+      <figure class="diagram">
+        <svg viewBox="0 0 720 96" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interview panel archetype">
+          <rect x="16" y="24" width="150" height="48" rx="8" fill="#102f32"/>
+          <text x="91" y="52" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#e1f6ec">Candidate active</text>
+          <rect x="196" y="24" width="164" height="48" rx="8" fill="#f6cc80" stroke="#d8ae61"/>
+          <text x="278" y="52" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" fill="#143639">Panelist follow-up</text>
+          <rect x="390" y="24" width="150" height="48" rx="8" fill="#dfede4" stroke="#106452"/>
+          <text x="465" y="52" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#143639">returnTo: candidate</text>
+          <rect x="570" y="24" width="134" height="48" rx="8" fill="#f3f1e8" stroke="#aec5bb"/>
+          <text x="637" y="52" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" fill="#143639">Thread resumed</text>
+        </svg>
+        <figcaption>Figure 8 · Explicit <code>returnTo</code> windows keep clarifying questions from hijacking the main answer.</figcaption>
+      </figure>
+      <figure><pre><code>const active = room.start(followUpOffer, { returnTo: 'candidate' })
+room.yieldTurn(active)
+room.resolveReturn({ relevant: true }) // 'candidate'</code></pre></figure>
+      <p><strong>How ReCoTurn helps:</strong> Panels frequently derail when a clarifying question triggers three tangential follow-ups. Explicit <code>returnTo</code> windows record who held the floor before the interruption so the moderator can return directly to the candidate — or explicitly expire the window if the room chooses to move on.</p>
+    </section>
+
+    <section id="arch-5">
+      <h2><span class="num">12</span>Archetype 5 · Peer code-review council</h2>
+      <figure class="diagram">
+        <svg viewBox="0 0 720 96" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Code review council archetype">
+          <rect x="16" y="24" width="156" height="48" rx="8" fill="#f3f1e8" stroke="#c8d4ce"/>
+          <text x="94" y="52" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" fill="#143639">Style (impress only)</text>
+          <rect x="192" y="24" width="156" height="48" rx="8" fill="#dfede4" stroke="#106452"/>
+          <text x="270" y="52" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" fill="#143639">Perf (media)</text>
+          <rect x="368" y="24" width="166" height="48" rx="8" fill="#f6cc80" stroke="#d8ae61"/>
+          <text x="451" y="52" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" fill="#143639">Security (alta)</text>
+          <rect x="554" y="24" width="150" height="48" rx="8" fill="#102f32"/>
+          <text x="629" y="52" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#e1f6ec">Merge gate</text>
+        </svg>
+        <figcaption>Figure 9 · Minor style notes never block the queue ahead of material security findings.</figcaption>
+      </figure>
+      <figure><pre><code>const room = new Room(['author', 'security', 'perf', 'style'])
+room.impress('style', 'consider renaming helper variable')
+room.request('perf', 'media', { topic: 'n+1-query' })
+room.request('security', 'alta', { topic: 'path-traversal' })</code></pre></figure>
+      <p><strong>How ReCoTurn helps:</strong> This pattern generalizes naturally into a <strong>live LLM Council</strong>. Multiple specialized reviewers (or distinct model families) inspect the same artifact in parallel, log minor observations quietly, and compete for attention only on material findings — keeping security risks above cosmetic nitpicks through decoupled moderation.</p>
+    </section>
+
+    <section id="arch-6">
+      <h2><span class="num">13</span>Archetype 6 · Multi-agent research swarm</h2>
+      <figure class="diagram">
+        <svg viewBox="0 0 720 96" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Research swarm archetype">
+          <rect x="16" y="24" width="156" height="48" rx="8" fill="#f3f1e8" stroke="#c8d4ce"/>
+          <text x="94" y="52" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" fill="#143639">Web agent (async)</text>
+          <rect x="192" y="24" width="156" height="48" rx="8" fill="#f3f1e8" stroke="#c8d4ce"/>
+          <text x="270" y="52" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" fill="#143639">Code agent (async)</text>
+          <rect x="368" y="24" width="166" height="48" rx="8" fill="#dfede4" stroke="#106452"/>
+          <text x="451" y="52" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" fill="#143639">Revise on evidence</text>
+          <rect x="554" y="24" width="150" height="48" rx="8" fill="#102f32"/>
+          <text x="629" y="52" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#e1f6ec">Synthesizer</text>
+        </svg>
+        <figcaption>Figure 10 · Slow tool lookups run off the critical path; agents enter the queue only once evidence arrives.</figcaption>
+      </figure>
+      <figure><pre><code>const room = new Room(['synth', 'web', 'code'])
+const claim = room.request('web', 'incerta', { topic: 'latency-claim' })
+// after benchmark lookup completes:
+room.revise(claim, 'alta')</code></pre></figure>
+      <p><strong>How ReCoTurn helps:</strong> Tool-using agents finish at wildly different speeds. ReCoTurn lets slow web or benchmark agents hold a tentative low-priority slot while searching, upgrade immediately once hard evidence arrives (without losing arrival fairness), and withdraw cleanly if a peer already answered the question better.</p>
+    </section>
+
+    <section id="arch-7">
+      <h2><span class="num">14</span>Archetype 7 · Real-Time Voice LLM Council</h2>
+      <p>Inspired by <a href="https://github.com/karpathy/llm-council"><strong><code>karpathy/llm-council</code></strong></a> — an open-source reference project created by <strong>Andrej Karpathy</strong> to improve reasoning reliability and reduce hallucinations by running a 3-stage ensemble pipeline (parallel first opinions → anonymized peer review and ranking → Chairman synthesis). While the original project operates over batch text turns, ReCoTurn lets you instantiate the same council pattern <strong>live over continuous listening</strong> with explicit protocol control.</p>
+      <figure class="diagram">
+        <svg viewBox="0 0 720 112" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Real-Time Voice LLM Council archetype">
+          <rect x="14" y="18" width="144" height="34" rx="7" fill="#f3f1e8" stroke="#c8d4ce"/>
+          <text x="86" y="39" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">Model A (impress)</text>
+          <rect x="14" y="60" width="144" height="34" rx="7" fill="#f3f1e8" stroke="#c8d4ce"/>
+          <text x="86" y="81" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">Model B (impress)</text>
+          <rect x="184" y="32" width="170" height="48" rx="8" fill="#dfede4" stroke="#106452"/>
+          <text x="269" y="54" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">Peer critique (topic)</text>
+          <text x="269" y="69" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#106452">revise / withdraw live</text>
+          <rect x="380" y="32" width="160" height="48" rx="8" fill="#f6cc80" stroke="#d8ae61"/>
+          <text x="460" y="54" text-anchor="middle" font-family="Georgia,serif" font-size="12.5" fill="#143639">Chairman</text>
+          <text x="460" y="69" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#4f3d16">grant() &amp; returnTo</text>
+          <rect x="566" y="32" width="140" height="48" rx="8" fill="#102f32"/>
+          <text x="636" y="54" text-anchor="middle" font-family="Georgia,serif" font-size="12.5" fill="#e1f6ec">Synthesis</text>
+          <text x="636" y="69" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#a8d5c2">auditable seq log</text>
+        </svg>
+        <figcaption>Figure 10a · Live LLM Council built on ReCoTurn: diverse models listen continuously, challenge material claims, withdraw resolved critiques, and let the Chairman arbitrate the floor.</figcaption>
+      </figure>
+      <figure><pre><code>const room = new Room(['chairman', 'model-a', 'model-b', 'model-c'])
+
+// Stage 1: parallel independent opinions (no floor interruption)
+room.impress('model-a', 'pricing elasticity likely overstates churn')
+room.impress('model-b', 'cohort data supports phased rollout')
+
+// Stage 2: material peer challenge enters the queue by topic
+const critique = room.request('model-c', 'alta', { topic: 'churn-assumption' })
+// Stage 3: chairman grants explicitly and holds a return window for synthesis
+const offer = room.grant()
+const active = room.start(offer, { returnTo: 'chairman' })
+room.yieldTurn(active)</code></pre></figure>
+      <p><strong>How ReCoTurn helps:</strong> Rather than forcing every council member to speak a full monologue in sequence before peer review begins, ReCoTurn turns deliberation into a responsive, interruptible conversation. Members withdraw redundant critiques the instant a peer covers them, the Chairman keeps explicit protocol control over who speaks next, and the append-only <code>seq</code> log preserves the complete trace of opinions, revisions, and synthesis.</p>
+    </section>
+
+    <!-- TUTORIALS: 1 DIAGRAM + NARRATIVE + CODE EACH -->
+    <section id="tutorials">
+      <h2><span class="num">14</span>Tutorial 1 · First room &amp; revision fairness</h2>
+      <p>Start with the simplest meaningful conflict in any multi-agent room: three participants analyzing a rollout while new facts arrive mid-turn. Lia has already checked the data and asks for the floor at <code>media</code> urgency. Rui notices a suspicious anomaly a second later — he is not yet sure it matters, so he enters the queue at <code>incerta</code> rather than crying wolf. Bia asks at <code>media</code> shortly after Rui.</p>
+      <p>Now watch what makes ReCoTurn fair to cautious agents. When the host calls <code>grant()</code>, Lia receives an explicit offer. While Lia holds that offer, Rui verifies the anomaly and upgrades his request from <code>incerta</code> to <code>media</code>. Two crucial properties hold simultaneously: first, Lia's open offer is <strong>not revoked</strong> — pulling the rug out from under someone who already received the floor destroys conversational coherence. Second, Rui keeps his original arrival <code>id=2</code> while bumping to <code>v2</code>, so he moves ahead of Bia (<code>id=3</code>). Finally, calling <code>withdraw(rui)</code> with the old <code>v1</code> token returns <code>false</code> without altering a single byte of room state.</p>
+      <figure class="diagram">
+        <svg viewBox="0 0 720 116" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tutorial 1 queue reorder">
+          <rect x="20" y="28" width="170" height="54" rx="8" fill="#102f32"/>
+          <text x="105" y="52" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#e1f6ec">Lia offered</text>
+          <text x="105" y="69" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#a8d5c2">id=1 · v1 · kept</text>
+          <rect x="240" y="28" width="190" height="54" rx="8" fill="#f6cc80" stroke="#d8ae61"/>
+          <text x="335" y="52" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#143639">Rui jumps ahead</text>
+          <text x="335" y="69" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#4f3d16">id=2 · v1→v2 · media</text>
+          <rect x="480" y="28" width="220" height="54" rx="8" fill="#dfede4" stroke="#aec5bb"/>
+          <text x="590" y="52" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#143639">Bia stays behind Rui</text>
+          <text x="590" y="69" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#106452">id=3 · v1 · media</text>
+        </svg>
+        <figcaption>Figure 11 · Revising urgency keeps Rui's earlier arrival <code>id=2</code> and never revokes Lia's open offer.</figcaption>
+      </figure>
+      <figure><pre><code>import { Room } from './room.mjs'
 
 const room = new Room(['Lia', 'Rui', 'Bia'])
-room.impress('Lia', 'o piloto funcionou para 18 de 20 pessoas')
+room.impress('Lia', '18 of 20 users finished booking')
 
-room.request('Lia', 'media')
-const rui = room.request('Rui', 'incerta')
-room.request('Bia', 'media')
+room.request('Lia', 'media')                // seq 2: id=1, v1
+const rui = room.request('Rui', 'incerta')  // seq 3: id=2, v1
+room.request('Bia', 'media')                // seq 4: id=3, v1
 
-const offer = room.grant()              // Lia recebe a oferta
-room.revise(rui, 'media')               // Rui mantém ID 2, sobe para v2 e passa à frente de Bia
-room.state.turn === offer               // true: a oferta de Lia não é revogada
+const offer = room.grant()                  // seq 5: Lia offered
+const ruiV2 = room.revise(rui, 'media')     // seq 6: id=2, v2 (ahead of Bia)
 
-const active = room.start(offer)
-room.yieldTurn(active)</code></pre>
-      <figcaption>Figura 2 · Revisar durante a oferta reordena a fila sem interromper quem já recebeu a vez.</figcaption>
-    </figure>
-    <div class="nota">
-      <h3>Execute localmente (Node 24+)</h3>
-<pre><code>npm run verify
-npm run example:restore-from-incerta-granted</code></pre>
-      <p>A suíte atual fecha em <strong>88 testes</strong> passando, com replay, persistência e exemplos de linha de comando.</p>
-    </div>
-  </section>
+console.log(room.state.turn === offer)      // true
+console.log(room.state.queue[0] === ruiV2)  // true
+console.log(room.withdraw(rui))             // false (stale v1 token ignored)</code></pre>
+      <div class="out">seq 1 · impressed (Lia)
+seq 2 · requested (Lia, id=1, v1, media)
+seq 3 · requested (Rui, id=2, v1, incerta)
+seq 4 · requested (Bia, id=3, v1, media)
+seq 5 · granted   (Lia, id=1, v1)
+seq 6 · revised   (Rui, id=2, v2, media)</div>
+      <figcaption>Notice that <code>withdraw(rui)</code> does <em>not</em> emit a <code>seq 7</code> event: rejected stale calls leave the log spotless.</figcaption></figure>
+      <div class="nota"><strong class="kicker">What breaks if you skip immutable versioning</strong>Without reference equality on frozen tokens, an async worker waking up after Rui's revision could accidentally cancel <code>ruiV2</code> thinking it was cancelling the old <code>incerta</code> request.</div>
+    </section>
 
-  <section id="retorno">
-    <h2>03 &nbsp; A janela de retorno explícita</h2>
-    <p>Se Rui interrompeu uma fala de Lia com <code>start(offer, { returnTo: 'Lia' })</code>, ceder o turno abre a janela <code>pendingReturn</code>. Enquanto ela está aberta, pedidos, revisões, retiradas e impressões seguem funcionando sem consumi-la.</p>
-    <p>A partir da <code>0.1.40</code>, o fim da janela nunca é silencioso. Há exatamente dois desfechos possíveis:</p>
-    <table>
-      <thead><tr><th>Evento</th><th>Quando acontece</th><th>Efeito</th></tr></thead>
-      <tbody>
-        <tr><td><code>returnResolved</code></td><td>Aplicação chama <code>resolveReturn({ relevant })</code></td><td>Encerra a janela e devolve <code>returnTo</code> (se <code>relevant: true</code>) ou <code>null</code>.</td></tr>
-        <tr><td><code>returnExpired</code></td><td>Nova concessão efetiva via <code>grant()</code></td><td>Registrado imediatamente antes de <code>granted</code>. <code>grant()</code> com fila vazia preserva a janela.</td></tr>
-      </tbody>
-    </table>
-  </section>
+    <section id="t2">
+      <h2><span class="num">15</span>Tutorial 2 · Concurrent topics per participant</h2>
+      <p>In real meetings and incident bridges, one participant rarely has only one thought. Suppose the Quality agent notices a minor accessibility issue (<code>keyboard</code>) and, thirty seconds later, spots a serious rollback gap (<code>rollback</code>). If a room restricts every participant to a single request slot, the host application must either overwrite the first issue or maintain a brittle side map outside the event log.</p>
+      <p>Passing an optional <code>topic</code> tells ReCoTurn to key the queue by <code>(participant, topic)</code>. Each request receives its own independent <code>id</code> and <code>version</code>. When the host resolves the keyboard issue, Quality withdraws only <code>keyboard</code>; the escalated <code>rollback</code> request stays untouched at the head of the queue — and replays identically from the event log.</p>
+      <figure class="diagram">
+        <svg viewBox="0 0 720 112" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tutorial 2 concurrent topics">
+          <rect x="20" y="28" width="160" height="52" rx="8" fill="#102f32"/>
+          <text x="100" y="59" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#e1f6ec">quality</text>
+          <line x1="180" y1="42" x2="238" y2="30" stroke="#aec5bb" stroke-width="1.5"/>
+          <line x1="180" y1="68" x2="238" y2="80" stroke="#106452" stroke-width="1.8"/>
+          <rect x="240" y="12" width="210" height="36" rx="6" fill="#f3f1e8" stroke="#c8d4ce" stroke-dasharray="4 3"/>
+          <text x="345" y="34" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#526b67">topic: keyboard (withdrawn)</text>
+          <rect x="240" y="62" width="210" height="36" rx="6" fill="#f6cc80" stroke="#d8ae61"/>
+          <text x="345" y="84" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#143639">topic: rollback (alta)</text>
+          <rect x="490" y="62" width="210" height="36" rx="6" fill="#dfede4" stroke="#106452"/>
+          <text x="595" y="84" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">stays head of queue</text>
+        </svg>
+        <figcaption>Figure 12 · Each <code>(participant, topic)</code> pair owns an independent frozen token.</figcaption>
+      </figure>
+      <figure><pre><code>const room = new Room(['host', 'quality', 'engineering'])
+const keyboard = room.request('quality', 'media', { topic: 'keyboard' })
+const rollback = room.request('quality', 'baixa', { topic: 'rollback' })
 
-  <section id="replicacao">
-    <h2>04 &nbsp; Replicação ao vivo e replay estrito</h2>
-    <p>Uma réplica pode acompanhar a sala evento a evento combinando <code>subscribe</code> e <code>apply</code>, ou restaurar um log completo com <code>Room.fromEvents</code>.</p>
-    <figure>
-<pre><code>const members = ['Lia', 'Rui', 'Bia']
-const src = new Room(members)
-const replica = new Room(members)
+// Duplicate request on the SAME topic is blocked safely:
+console.log(room.request('quality', 'alta', { topic: 'keyboard' })) // null
 
-// Catch-up a partir de fromSeq + continuação ao vivo sem lacunas nem duplicatas
-const off = src.subscribe((ev) => replica.apply(ev), { fromSeq: 1 })
+const rollbackV2 = room.revise(rollback, 'alta')
+room.withdraw(keyboard) // removes only keyboard; rollbackV2 remains queued
+console.log(room.state.queue.map(r => `${r.topic}:${r.urgency}`))</code></pre>
+      <div class="out">['rollback:alta']</div></figure>
+    </section>
 
-src.request('Lia', 'media')
-src.grant()
-off()</code></pre>
-      <figcaption>Figura 3 · A fila interna de notificação (<code>#flush</code>) é não-reentrante e FIFO. Cada assinatura mantém seu próprio cursor de <code>seq</code> e uma identidade única para <code>off()</code>.</figcaption>
-    </figure>
-    <p>O método <code>room.apply(ev)</code> valida sequência, participante, versão, prioridade, ID contíguo e ordem da fila antes de mutar o estado. Um erro em um listener é isolado para não derrubar a sala.</p>
-  </section>
+    <section id="t3">
+      <h2><span class="num">16</span>Tutorial 3 · Explicit return windows</h2>
+      <p>Interrupting a speaker creates an unwritten social contract: when the brief clarification ends, the interrupted speaker expects either to resume their thought or to know explicitly that the room moved on. Most agent orchestrators lose track of this completely — after the interruption finishes, the queue simply grabs whoever happens to be next.</p>
+      <p>ReCoTurn encodes that contract directly in <code>start(offer, { returnTo })</code>. When the interrupter yields, <code>room.state.pendingReturn</code> opens and stays open across new impressions, requests, revisions, and withdrawals. It can close in <strong>exactly two auditable ways</strong>: explicitly via <code>resolveReturn({ relevant })</code> (emitting <code>returnResolved</code>), or automatically right before the next non-empty <code>grant()</code> (emitting <code>returnExpired</code> immediately before <code>granted</code>). Calling <code>grant()</code> when the queue is empty returns <code>null</code> and leaves the return window untouched.</p>
+      <figure class="diagram">
+        <svg viewBox="0 0 720 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tutorial 3 return window">
+          <rect x="20" y="34" width="160" height="50" rx="8" fill="#102f32"/>
+          <text x="100" y="64" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#e1f6ec">returnTo: 'Lia'</text>
+          <rect x="220" y="34" width="150" height="50" rx="8" fill="#f6cc80" stroke="#d8ae61"/>
+          <text x="295" y="64" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#143639">pendingReturn</text>
+          <rect x="430" y="10" width="270" height="40" rx="7" fill="#dfede4" stroke="#106452"/>
+          <text x="565" y="35" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#106452">returnResolved (resolveReturn)</text>
+          <rect x="430" y="68" width="270" height="40" rx="7" fill="#fffdf7" stroke="#aec5bb"/>
+          <text x="565" y="93" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#143639">returnExpired → granted</text>
+        </svg>
+        <figcaption>Figure 13 · A return window never vanishes silently. Empty <code>grant()</code> preserves it.</figcaption>
+      </figure>
+      <figure><pre><code>const active = room.start(offer, { returnTo: 'Lia' })
+room.yieldTurn(active)
 
-  <section id="persistencia">
-    <h2>05 &nbsp; Persistência local em JSONL (<code>./store</code>)</h2>
-    <p>O módulo opcional <code>store.mjs</code> (32 linhas, apenas <code>node:fs</code>) grava cada evento como uma linha JSON terminada em <code>\n</code> com <code>flush: true</code>. Esse desenho tem um limite deliberado: <strong>um único escritor por arquivo</strong>.</p>
-    <figure>
-<pre><code>import { append, loadRoom } from './store.mjs'
+// Queue is empty: grant() returns null and preserves pendingReturn
+console.log(room.grant())                // null
+console.log(room.state.pendingReturn)    // 'Lia'
 
-const room = loadRoom('room.jsonl', ['Lia', 'Rui', 'Bia'])
-let failure = null
-const persist = (ev) => {
-  if (failure) return
-  try { append('room.jsonl', ev) } catch (err) { failure = err }
-}
-room.subscribe(persist)</code></pre>
-      <figcaption>Figura 4 · Como <code>subscribe</code> isola erros de listener, capturar a falha explicitamente impede lacunas silenciosas no disco.</figcaption>
-    </figure>
-    <p>Ao recarregar após uma queda, <code>loadRoom</code> lê apenas até o último <code>\n</code>, valida todas as linhas confirmadas via <code>Room.fromEvents</code> e só então descarta eventual cauda incompleta. Corrupção confirmada lança erro sem alterar o arquivo.</p>
-  </section>
+// Option A: explicitly return the floor
+room.resolveReturn({ relevant: true })   // 'Lia' (emits returnResolved)
 
-  <section id="limites">
-    <h2>06 &nbsp; O que fica de fora</h2>
-    <ul>
-      <li><strong>Áudio, modelos e rede:</strong> o núcleo coordena regras locais; transporte e voz pertencem à aplicação consumidora.</li>
-      <li><strong>Precedência entre humano, retorno e fila:</strong> a sala registra estados e exige concessão explícita. Ela não decide política editorial de interrupção.</li>
-      <li><strong>Múltiplos escritores em disco:</strong> <code>store.mjs</code> assume um processo por arquivo.</li>
-      <li><strong>Estado da revisão:</strong> este repositório está em revisão local. Nenhuma publicação pública é feita sem autorização explícita.</li>
-    </ul>
-  </section>
-</article>
-</main>
+// Option B: someone else is granted -> emits returnExpired BEFORE granted</code></pre></figure>
+    </section>
 
-<footer>
-  ReCoTurn v0.1.49 · Documentação seguindo os <a href="../EDITORIAL.md">princípios editoriais</a> inspirados em <a href="https://crbazevedo.github.io/Oficina-Viva/">Oficina Viva</a>.
-</footer>
+    <section id="t4">
+      <h2><span class="num">17</span>Tutorial 4 · Async negotiation &amp; human override</h2>
+      <p>Between deciding that an agent <em>wants</em> to interrupt and actually cutting off the current speaker, real systems run an asynchronous decision call — typically bounded by a latency budget such as 800 ms. A lot can go wrong during that <code>await</code>: the human host might press push-to-talk, the requesting agent might withdraw its objection, or another participant might jump ahead with higher urgency.</p>
+      <p>The pattern below handles all three races in ten lines of code without locks or retries. Snapshot the queue head token before awaiting the decision model. When the promise settles, verify three things in order: the human is not holding the mic, the exact frozen token reference is still at index <code>0</code> of the queue, and the decision model returned an explicit <code>'yield'</code> (never assume silence or timeout means yes). Only then call <code>grant()</code> and <code>start()</code>.</p>
+      <figure class="diagram">
+        <svg viewBox="0 0 720 110" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tutorial 4 async negotiation">
+          <rect x="16" y="30" width="150" height="48" rx="7" fill="#dfede4" stroke="#106452"/>
+          <text x="91" y="59" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">1. Snapshot token</text>
+          <rect x="192" y="30" width="150" height="48" rx="7" fill="#f3f1e8" stroke="#c8d4ce"/>
+          <text x="267" y="59" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">2. await decision</text>
+          <rect x="368" y="30" width="166" height="48" rx="7" fill="#f6cc80" stroke="#d8ae61"/>
+          <text x="451" y="59" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">3. Revalidate head/mic</text>
+          <rect x="560" y="30" width="144" height="48" rx="7" fill="#102f32"/>
+          <text x="632" y="59" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#e1f6ec">4. grant() or abort</text>
+        </svg>
+        <figcaption>Figure 14 · Revalidation after <code>await</code> prevents stale grants during human interruptions or withdrawals.</figcaption>
+      </figure>
+      <figure><pre><code>async function negotiateNext(room, isHumanPressed, askDecisionModel, returnTo) {
+  const [head] = room.state.queue
+  if (!head || room.state.turn || isHumanPressed()) {
+    return { granted: false, reason: 'unavailable' }
+  }
+  const verdict = await askDecisionModel(head)
+  if (isHumanPressed()) return { granted: false, reason: 'human_interrupted' }
+  if (room.state.queue[0] !== head) return { granted: false, reason: 'stale_token' }
+  if (verdict !== 'yield') return { granted: false, reason: 'declined' }
+
+  const offer = room.grant()
+  return { granted: true, active: room.start(offer, returnTo ? { returnTo } : undefined) }
+}</code></pre></figure>
+    </section>
+
+    <section id="t5">
+      <h2><span class="num">18</span>Tutorial 5 · Live replication &amp; JSONL recovery</h2>
+      <p>Once your room runs in production, two operational questions appear immediately: how do UI dashboards or remote observers stay synchronized without polling, and how does the room survive a process crash halfway through writing an event? ReCoTurn answers both with <code>subscribe(fn, { fromSeq })</code> and the optional single-writer <code>store.mjs</code> module.</p>
+      <p>Subscribing with <code>fromSeq</code> replays missed events in strict FIFO order and transitions seamlessly into live updates with no gaps and no duplicates — even if a listener triggers another room mutation during delivery. On disk, <code>append()</code> writes one newline-terminated JSON line with <code>flush: true</code>. When restarting after a crash, <code>loadRoom()</code> reads only up to the last complete <code>\n</code>, validates every committed record with <code>Room.fromEvents()</code>, and truncates any half-written trailing bytes only after validation succeeds. If a committed line itself is corrupted, <code>loadRoom()</code> throws without modifying the file so evidence is never destroyed.</p>
+      <figure class="diagram">
+        <svg viewBox="0 0 720 112" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tutorial 5 replication and JSONL">
+          <rect x="16" y="30" width="136" height="50" rx="8" fill="#102f32"/>
+          <text x="84" y="59" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#e1f6ec">Source Room</text>
+          <rect x="192" y="30" width="150" height="50" rx="8" fill="#f6cc80" stroke="#d8ae61"/>
+          <text x="267" y="59" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#143639">#outbox FIFO</text>
+          <rect x="382" y="10" width="154" height="40" rx="7" fill="#dfede4" stroke="#106452"/>
+          <text x="459" y="34" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#143639">Replica.apply(ev)</text>
+          <rect x="382" y="62" width="154" height="40" rx="7" fill="#f3f1e8" stroke="#c8d4ce"/>
+          <text x="459" y="86" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#526b67">append(room.jsonl)</text>
+          <rect x="568" y="30" width="136" height="50" rx="8" fill="#dfede4" stroke="#106452"/>
+          <text x="636" y="59" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#106452">loadRoom() OK</text>
+        </svg>
+        <figcaption>Figure 15 · Strict replay validates every committed line before truncating any incomplete crash tail.</figcaption>
+      </figure>
+      <figure><pre><code>import { append, loadRoom } from './store.mjs'
+
+const src = loadRoom('room.jsonl', ['Lia', 'Rui', 'Bia'])
+const replica = new Room(['Lia', 'Rui', 'Bia'])
+let diskError = null
+
+const offReplica = src.subscribe(ev => replica.apply(ev), { fromSeq: 1 })
+const offDisk = src.subscribe(ev => {
+  if (diskError) return
+  try { append('room.jsonl', ev) } catch (err) { diskError = err }
+}, { fromSeq: src.events.length + 1 })</code></pre></figure>
+    </section>
+
+    <section id="t6">
+      <h2><span class="num">19</span>Tutorial 6 · Deterministic adversarial race testing</h2>
+      <p>The fastest way to build confidence in a turn-taking protocol is to test race conditions <em>without</em> spending a single LLM token or opening a microphone. Using Node's built-in <code>Promise.withResolvers()</code>, you can freeze an async decision mid-flight, inject a human interruption or withdrawal deterministically, and assert that the room fails closed every time.</p>
+      <p>Pair that with tampered-log replay tests: take a valid event array, mutate one field (a gap in <code>seq</code>, a wrong <code>version</code>, an out-of-order <code>granted</code>, or a mismatched <code>topic</code>), and verify that <code>Room.fromEvents()</code> throws a <code>RangeError</code> before mutating any state.</p>
+      <figure><pre><code>import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Room } from './room.mjs'
+
+test('tampered seq and out-of-order grants are rejected atomically', () => {
+  const src = new Room(['Lia', 'Rui'])
+  src.request('Lia', 'media')
+  src.request('Rui', 'alta')
+  src.grant() // Rui (alta) must be granted first
+
+  const badGrant = src.events.map(ev =>
+    ev.type === 'granted' ? { ...ev, participant: 'Lia', id: 1 } : ev
+  )
+  assert.throws(() => Room.fromEvents(['Lia', 'Rui'], badGrant), RangeError)
+})</code></pre>
+      <div class="out">npm run verify && node --test test/topic.test.mjs test/oficina-viva.test.mjs
+# ReCoTurn 0.1.49 verify: ALL CHECKS PASSED (99 total tests)</div></figure>
+    </section>
+
+    <section id="metrics">
+      <h2><span class="num">20</span>Evaluation metrics for AI research engineers</h2>
+      <p>When evaluating live voice and multi-agent rooms, raw response speed is misleading. Measure five orthogonal signals together:</p>
+      <table>
+        <thead><tr><th>Metric</th><th>What it captures</th><th>Healthy target</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Stale-grant rejection rate</strong></td><td>Share of obsolete async grants safely aborted by token revalidation.</td><td>100% (zero stale turns opened)</td></tr>
+          <tr><td><strong>False-interruption rate</strong></td><td>Interruptions triggered when a decision model later proved unnecessary.</td><td>Minimize via fail-conservative timeouts</td></tr>
+          <tr><td><strong>Revision fairness</strong></td><td>Whether cautious agents who start at <code>incerta</code> keep arrival priority after verifying facts.</td><td>Preserved by invariant #9 (<code>id</code> unchanged)</td></tr>
+          <tr><td><strong>Replay determinism</strong></td><td>Whether <code>Room.fromEvents(m, log)</code> reproduces byte-identical state and events.</td><td>100% across all runs</td></tr>
+          <tr><td><strong>Decision latency p95</strong></td><td>Round-trip time of the interruption decision model (separate from LLM reflection).</td><td>Within configured budget (e.g. &lt;800 ms)</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="boundaries">
+      <h2><span class="num">21</span>Explicit boundaries</h2>
+      <ul>
+        <li><strong>Voice, LLMs, and networking:</strong> live in host adapters; ReCoTurn enforces deterministic local turn rules.</li>
+        <li><strong>Single-writer disk log:</strong> <code>store.mjs</code> assumes one writer process per <code>.jsonl</code> file.</li>
+        <li><strong>Review gate:</strong> local repository without a remote. No public push occurs without explicit authorization.</li>
+      </ul>
+    </section>
+
+    <section id="literature">
+      <h2><span class="num">22</span>Literature &amp; cognitive foundations</h2>
+      <p>ReCoTurn sits at the intersection of conversation analysis, cognitive science, formal intention theory, and distributed systems:</p>
+      <ol class="refs">
+        <li>Sacks, H., Schegloff, E. A., &amp; Jefferson, G. (1974). <em>A Simplest Systematics for the Organization of Turn-Taking for Conversation.</em> Language, 50(4), 696–735. — Foundational rules on floor allocation, transition-relevance places, and minimal-gap turn handoff.</li>
+        <li>Levinson, S. C. (2016). <em>Turn-taking in Human Communication — Origins and Implications for Language Processing.</em> Trends in Cognitive Sciences, 20(1), 6–14. — Explains why planning in parallel with listening is essential to natural conversational latency.</li>
+        <li>Pickering, M. J., &amp; Garrod, S. (2013). <em>An Integrated Theory of Language Production and Comprehension.</em> Behavioral and Brain Sciences, 36(4), 329–347. — How forward prediction lets listeners build and revise provisional hypotheses mid-utterance.</li>
+        <li>Clark, H. H. (1996). <em>Using Language.</em> Cambridge University Press. — Joint action and grounding: silence alone never guarantees shared common ground.</li>
+        <li>Skantze, G. (2021). <em>Turn-taking in Conversational Systems and Human-Robot Interaction: A Review.</em> Computer Speech &amp; Language, 67, 101178. — Modern survey of neural turn-taking vs. naive silence-threshold VAD.</li>
+        <li>Rao, A. S., &amp; Georgeff, M. P. (1995). <em>BDI Agents: From Theory to Practice.</em> ICMAS-95. — Classic separation of Beliefs (impressions), Desires (hypotheses), and Intentions (requests), and when to reconsider commitments.</li>
+        <li>Bratman, M. (1987). <em>Intention, Plans, and Practical Reason.</em> Harvard University Press. — Non-attachment to stale plans when underlying beliefs change.</li>
+        <li>Cohen, P. R., &amp; Levesque, H. J. (1990). <em>Intention is Choice with Commitment.</em> Artificial Intelligence, 42(2–3), 213–261. — Formal persistence and abandonment conditions for agent intentions.</li>
+        <li>Rao, R. P. N., &amp; Ballard, D. H. (1999). <em>Predictive Coding in the Visual Cortex.</em> Nature Neuroscience, 2(1), 79–87; and Friston, K. (2010). <em>The Free-Energy Principle.</em> Nature Reviews Neuroscience, 11(2), 127–138. — Continuous hypothesis updating driven by prediction error from new incoming chunks.</li>
+        <li>Fowler, M. (2005). <em>Event Sourcing.</em> — Immutable sequential logs as the authoritative state source for deterministic replay.</li>
+        <li>Lamport, L. (1978). <em>Time, Clocks, and the Ordering of Events in a Distributed System.</em> CACM, 21(7), 558–565. — Logical clocks and monotonic sequence ordering across concurrent observers.</li>
+        <li>Karpathy, A. (2025). <em>llm-council.</em> GitHub: <a href="https://github.com/karpathy/llm-council">github.com/karpathy/llm-council</a>. — Reference implementation of the 3-stage ensemble deliberation pattern (parallel opinions, anonymized peer review, Chairman synthesis).</li>
+      </ol>
+    </section>
+  </article>
+  </main>
+</div>
+
+<div class="layout" style="padding-top:0">
+  <div></div>
+  <footer>
+    <span>ReCoTurn v0.1.49 · 99 local tests passing · zero external deps</span>
+    <span>Editorial design inspired by <a href="https://crbazevedo.github.io/Oficina-Viva/">Oficina Viva</a> · <a href="../EDITORIAL.md">Editorial principles</a></span>
+  </footer>
+</div>
 </body>
 </html>

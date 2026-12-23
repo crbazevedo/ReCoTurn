@@ -1,0 +1,84 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { OficinaRoom } from '../oficina-adapter.mjs'
+
+function makeEntrada(autor, alvo, overrides = {}) {
+  return {
+    autor,
+    impressao: {
+      tipo: 'premissa',
+      alvo,
+      posicao: 'Rever o risco',
+      evidencia: 'Teste do piloto',
+      urgencia: 'media',
+      estado: 'provisoria',
+      ...overrides,
+    },
+  }
+}
+
+test('uma reflexão pode terminar sem pedido na fila', () => {
+  const sala = new OficinaRoom(['produto', 'qualidade', 'engenharia'])
+  const res = sala.register(makeEntrada('qualidade', 'teclado'), { id: 'a', atitude: 'esperar' })
+  assert.equal(res.action, 'impressed_only')
+  assert.equal(sala.state.queue.length, 0)
+  assert.ok(sala.state.impressions.qualidade.includes('teclado'))
+})
+
+test('revisão retira apenas o pedido do alvo corrigido e promove o segundo alvo', () => {
+  const sala = new OficinaRoom(['produto', 'qualidade', 'engenharia'])
+  sala.register(makeEntrada('qualidade', 'teclado', { urgencia: 'media' }), { id: 'a', atitude: 'sinalizar' })
+  sala.register(makeEntrada('qualidade', 'reversão', { urgencia: 'baixa' }), { id: 'b', atitude: 'esclarecer' })
+  assert.equal(sala.activeTargets('qualidade').length, 2)
+  assert.equal(sala.state.queue.length, 2)
+  assert.equal(sala.state.queue[0].topic, 'teclado')
+
+  sala.register(makeEntrada('qualidade', 'teclado', { estado: 'retirada' }), { id: 'c', atitude: 'retirar' })
+  assert.deepEqual(sala.activeTargets('qualidade').map(x => x.alvo), ['reversão'])
+  assert.equal(sala.state.queue.length, 1)
+  assert.equal(sala.state.queue[0].topic, 'reversão')
+})
+
+test('negociação assíncrona concede quando nada muda', async () => {
+  const sala = new OficinaRoom(['produto', 'qualidade'])
+  sala.register(makeEntrada('qualidade', 'teclado', { urgencia: 'alta' }), { id: 'a', atitude: 'intervir' })
+  const res = await sala.negotiateNext(async () => ({ acao: 'ceder' }), { returnTo: 'produto' })
+  assert.equal(res.granted, true)
+  assert.equal(res.alvo, 'teclado')
+  assert.equal(sala.state.turn.participant, 'qualidade')
+  assert.equal(sala.state.turn.returnTo, 'produto')
+
+  sala.yieldCurrent(res.active)
+  assert.equal(sala.state.pendingReturn, 'produto')
+  assert.equal(sala.resolveReturn(true), 'produto')
+})
+
+test('negociação assíncrona aborta se houver intervenção humana durante o await', async () => {
+  const sala = new OficinaRoom(['produto', 'qualidade'])
+  sala.register(makeEntrada('qualidade', 'teclado', { urgencia: 'alta' }), { id: 'a', atitude: 'intervir' })
+  const deferred = Promise.withResolvers()
+  const promise = sala.negotiateNext(() => deferred.promise)
+
+  sala.setHumanPressed(true)
+  deferred.resolve({ acao: 'ceder' })
+
+  const res = await promise
+  assert.equal(res.granted, false)
+  assert.equal(res.reason, 'human_interrupted')
+  assert.equal(sala.state.turn, null)
+})
+
+test('negociação assíncrona aborta se o pedido for retirado ou revisado durante o await', async () => {
+  const sala = new OficinaRoom(['produto', 'qualidade'])
+  sala.register(makeEntrada('qualidade', 'teclado', { urgencia: 'media' }), { id: 'a', atitude: 'intervir' })
+  const deferred = Promise.withResolvers()
+  const promise = sala.negotiateNext(() => deferred.promise)
+
+  sala.register(makeEntrada('qualidade', 'teclado', { estado: 'retirada' }), { id: 'b', atitude: 'retirar' })
+  deferred.resolve({ acao: 'ceder' })
+
+  const res = await promise
+  assert.equal(res.granted, false)
+  assert.equal(res.reason, 'stale_token')
+  assert.equal(sala.state.turn, null)
+})

@@ -12,6 +12,18 @@ function optionsOf(value) {
   return value
 }
 
+function checkTopic(topic) {
+  if (topic === undefined) return undefined
+  if (typeof topic !== 'string' || !topic.trim() || topic !== topic.trim())
+    throw new TypeError('Tópico inválido')
+  if (topic.length > 120) throw new RangeError('Tópico longo')
+  return topic
+}
+
+function pendingKey(participant, topic) {
+  return topic === undefined ? `${participant}\0` : `${participant}\0${topic}`
+}
+
 export class Room {
   #members = new Set()
   #pending = new Map()
@@ -58,19 +70,24 @@ export class Room {
       }
       case 'requested': {
         checkPriority(ev.urgency)
+        const topic = checkTopic(ev.topic)
         if (!Number.isSafeInteger(ev.id) || ev.id !== this.#nextId) throw new RangeError('ID inválido no log')
         if (ev.version !== undefined && ev.version !== 1) throw new RangeError('Versão inicial inválida no log')
-        if (this.#turn?.participant === ev.participant || this.#pending.has(ev.participant))
+        const key = pendingKey(ev.participant, topic)
+        if ((this.#turn?.participant === ev.participant && this.#turn?.topic === topic) || this.#pending.has(key))
           throw new RangeError('Pedido duplicado no log')
-        const req = Object.freeze({ participant: ev.participant, urgency: ev.urgency, id: ev.id, version: 1 })
+        const base = { participant: ev.participant, urgency: ev.urgency, id: ev.id, version: 1 }
+        if (topic !== undefined) base.topic = topic
+        const req = Object.freeze(base)
         this.#nextId = ev.id + 1
-        this.#pending.set(ev.participant, req)
+        this.#pending.set(key, req)
         const rec = this.#record('requested', req)
         this.#flush()
         return rec
       }
       case 'revised': {
-        const cur = this.#pending.get(ev.participant)
+        const topic = checkTopic(ev.topic)
+        const cur = this.#pending.get(pendingKey(ev.participant, topic))
         if (!cur || cur.id !== ev.id) throw new RangeError('Revisão inválida no log')
         if (ev.version !== undefined && ev.version !== cur.version + 1) throw new RangeError('Versão de revisão inválida no log')
         const idx = this.#events.length
@@ -78,7 +95,8 @@ export class Room {
         return this.#events[idx]
       }
       case 'withdrawn': {
-        const cur = this.#pending.get(ev.participant)
+        const topic = checkTopic(ev.topic)
+        const cur = this.#pending.get(pendingKey(ev.participant, topic))
         if (!cur || cur.id !== ev.id) throw new RangeError('Retirada inválida no log')
         if (ev.version !== undefined && ev.version !== cur.version) throw new RangeError('Versão de retirada inválida no log')
         const idx = this.#events.length
@@ -103,10 +121,10 @@ export class Room {
         if (this.#turn) throw new RangeError('Turno já ocupado no log')
         if (this.#returnTurn) throw new RangeError('Retorno pendente não expirado antes de granted')
         const [head] = this.state.queue
-        if (!head || head.participant !== ev.participant || head.id !== ev.id)
+        if (!head || head.participant !== ev.participant || head.id !== ev.id || (ev.topic !== undefined && head.topic !== ev.topic))
           throw new RangeError('Concessão fora de ordem no log')
         if (ev.version !== undefined && ev.version !== head.version) throw new RangeError('Versão divergente em granted')
-        this.#pending.delete(head.participant)
+        this.#pending.delete(pendingKey(head.participant, head.topic))
         this.#turn = Object.freeze({ ...head, phase: 'granted' })
         const rec = this.#record('granted', this.#turn)
         this.#flush()
@@ -231,30 +249,39 @@ export class Room {
     return record
   }
 
-  request(participant, urgency = 'media') {
+  request(participant, urgency = 'media', options) {
     if (!this.#members.has(participant)) throw new RangeError('Participante desconhecido')
     checkPriority(urgency)
-    if (this.#turn?.participant === participant || this.#pending.has(participant)) return null
-    const request = Object.freeze({ participant, urgency, id: this.#nextId++, version: 1 })
-    this.#pending.set(participant, request)
+    const { topic: rawTopic } = optionsOf(options)
+    const topic = checkTopic(rawTopic)
+    const key = pendingKey(participant, topic)
+    if ((this.#turn?.participant === participant && this.#turn?.topic === topic) || this.#pending.has(key)) return null
+    const base = { participant, urgency, id: this.#nextId++, version: 1 }
+    if (topic !== undefined) base.topic = topic
+    const request = Object.freeze(base)
+    this.#pending.set(key, request)
     this.#record('requested', request)
     this.#flush()
     return request
   }
 
   revise(request, urgency) {
-    if (!request || this.#pending.get(request.participant) !== request) return null
+    if (!request) return null
+    const key = pendingKey(request.participant, request.topic)
+    if (this.#pending.get(key) !== request) return null
     checkPriority(urgency)
     const next = Object.freeze({ ...request, urgency, version: request.version + 1 })
-    this.#pending.set(next.participant, next)
+    this.#pending.set(key, next)
     this.#record('revised', next)
     this.#flush()
     return next
   }
 
   withdraw(request) {
-    if (!request || this.#pending.get(request.participant) !== request) return false
-    this.#pending.delete(request.participant)
+    if (!request) return false
+    const key = pendingKey(request.participant, request.topic)
+    if (this.#pending.get(key) !== request) return false
+    this.#pending.delete(key)
     this.#record('withdrawn', request)
     this.#flush()
     return true
@@ -269,7 +296,7 @@ export class Room {
       this.#record('returnExpired', this.#returnTurn)
       this.#returnTurn = null
     }
-    this.#pending.delete(request.participant)
+    this.#pending.delete(pendingKey(request.participant, request.topic))
     const offer = Object.freeze({ ...request, phase: 'granted' })
     this.#turn = offer
     this.#record('granted', offer)
