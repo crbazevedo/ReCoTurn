@@ -691,6 +691,11 @@ test('tampered seq and out-of-order grants are rejected atomically', () => {
           <tr><td><strong>Decision latency p95</strong></td><td>Round-trip time of the interruption decision model (separate from LLM reflection).</td><td>Within configured budget (e.g. &lt;800 ms)</td></tr>
         </tbody>
       </table>
+      <h3>Measured local benchmark (<code>node bench.mjs</code>, Node v24.24.0)</h3>
+      <div class="out">replay1k:             0.79 ms  (1,267,896 events/sec)
+replay10k:            2.32 ms  (4,318,876 events/sec)
+staleGrantRejection:  500 / 500  (rate: 1.0000)
+revisionFairness:     500 / 500  (rate: 1.0000)</div>
     </section>
 
     <section id="boundaries">
