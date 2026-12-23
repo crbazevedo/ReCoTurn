@@ -22,8 +22,26 @@ export class OficinaRoom {
   #tokens = new Map() // `${autor}\0${alvoKey}` -> frozen Room token
   #humanPressed = false
 
-  constructor(participants) {
-    this.#room = new Room(participants)
+  constructor(participants, room = null) {
+    this.#room = room || new Room(participants)
+    this.#hydrateTokens()
+  }
+
+  /**
+   * Reconstructs an OficinaRoom from an event log while hydrating `#tokens`
+   * from queued requests so revise/withdraw still work after replay.
+   */
+  static fromEvents(participants, events) {
+    return new OficinaRoom(participants, Room.fromEvents(participants, events))
+  }
+
+  #hydrateTokens() {
+    this.#tokens.clear()
+    for (const req of this.#room.state.queue) {
+      if (req.topic) {
+        this.#tokens.set(this.#key(req.participant, req.topic), req)
+      }
+    }
   }
 
   get room() { return this.#room }

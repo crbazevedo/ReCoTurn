@@ -82,3 +82,16 @@ test('negociação assíncrona aborta se o pedido for retirado ou revisado duran
   assert.equal(res.reason, 'stale_token')
   assert.equal(sala.state.turn, null)
 })
+
+test("OficinaRoom.fromEvents hydrates #tokens so revise and withdraw work after replay", () => {
+  const members = ["product", "quality"];
+  const src = new OficinaRoom(members);
+  src.register({ autor: "quality", impressao: { alvo: "keyboard", urgencia: "media", posicao: "lag" } }, { atitude: "intervir" });
+  const replayed = OficinaRoom.fromEvents(members, src.events);
+  const rev = replayed.register({ autor: "quality", impressao: { alvo: "keyboard", urgencia: "alta", posicao: "blocking" } }, { atitude: "intervir" });
+  assert.equal(rev.action, "revised");
+  assert.equal(rev.token.version, 2);
+  const wd = replayed.register({ autor: "quality", impressao: { alvo: "keyboard", urgencia: "alta", estado: "retirada" } }, { atitude: "retirar" });
+  assert.equal(wd.action, "withdrawn");
+  assert.equal(replayed.state.queue.length, 0);
+});
