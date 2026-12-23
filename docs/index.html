@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReCoTurn · Coordenação de turnos orientada a eventos</title>
+<link rel="stylesheet" href="estilo.css">
+<body>
+<header>
+  <strong>◉ &nbsp; ReCoTurn</strong>
+  <nav aria-label="Seções">
+    <a href="#conceito">Conceito</a>
+    <a href="#tutorial">Tutorial</a>
+    <a href="#retorno">Retorno</a>
+    <a href="#replicacao">Replicação</a>
+    <a href="#persistencia">Persistência</a>
+    <a href="#limites">Limites</a>
+  </nav>
+</header>
+
+<main>
+<article>
+  <p class="tag">ReCoTurn &nbsp; / &nbsp; SDK local · v0.1.49</p>
+  <h1>Dar a vez sem perder o que mudou no caminho</h1>
+  <p class="lead">Quando vários agentes dividem a mesma conversa, pedir a palavra é fácil. Difícil é permitir que alguém mude de ideia antes de falar — e manter um registro confiável de tudo o que aconteceu.</p>
+  <p>ReCoTurn é uma sala local de coordenação de turnos em JavaScript puro, sem dependências externas. Cada ação gera um evento imutável com número sequencial (<code>seq</code>). O estado atual — fila, vez aberta, retorno pendente e impressões — é sempre uma consequência verificável desse log.</p>
+
+  <section id="conceito">
+    <h2>01 &nbsp; Uma conversa, três momentos</h2>
+    <p>O nome resume o desenho: <strong>Reflect</strong> (formar uma impressão), <strong>Coordinate</strong> (disputar um lugar na fila sem interromper quem fala) e <strong>Turn</strong> (receber uma oferta explícita e decidir se a usa).</p>
+    <figure class="flow">
+      <div class="flow-row">
+        <span>Reflect<br><small>impress()</small></span>
+        <b>→</b>
+        <span class="hi">Coordinate<br><small>request / revise</small></span>
+        <b>→</b>
+        <span class="dark">Turn<br><small>grant / start / yield</small></span>
+      </div>
+      <figcaption>Figura 1 · A impressão não concede a vez. Um pedido entra na fila ordenada por urgência e ID de chegada. Só <code>grant()</code> oferece o turno.</figcaption>
+    </figure>
+    <div class="choices">
+      <p><b>Impressão</b><span><code>impress(nome, texto)</code> guarda uma nota curta (até 280 caracteres). Serve para registrar objeções ou dúvidas sem entrar na fila.</span></p>
+      <p><b>Urgência</b><span><code>alta</code>, <code>media</code>, <code>incerta</code> e <code>baixa</code>. Em caso de empate, vence quem pediu primeiro (menor ID).</span></p>
+      <p><b>Tokens</b><span><code>request</code> e <code>revise</code> devolvem objetos congelados com <code>id</code> e <code>version</code>. Um token antigo devolve <code>null</code> ou <code>false</code> sem alterar a sala.</span></p>
+    </div>
+  </section>
+
+  <section id="tutorial">
+    <h2>02 &nbsp; Tutorial: sua primeira sala em cinco minutos</h2>
+    <p>Imagine Lia, Rui e Bia analisando um piloto. Rui pediu a vez com urgência <code>incerta</code> porque ainda faltam dados. Enquanto Lia tem a oferta aberta, Rui confirma o problema e revisa seu pedido para <code>media</code>.</p>
+    <figure>
+<pre><code>import { Room } from './room.mjs'
+
+const room = new Room(['Lia', 'Rui', 'Bia'])
+room.impress('Lia', 'o piloto funcionou para 18 de 20 pessoas')
+
+room.request('Lia', 'media')
+const rui = room.request('Rui', 'incerta')
+room.request('Bia', 'media')
+
+const offer = room.grant()              // Lia recebe a oferta
+room.revise(rui, 'media')               // Rui mantém ID 2, sobe para v2 e passa à frente de Bia
+room.state.turn === offer               // true: a oferta de Lia não é revogada
+
+const active = room.start(offer)
+room.yieldTurn(active)</code></pre>
+      <figcaption>Figura 2 · Revisar durante a oferta reordena a fila sem interromper quem já recebeu a vez.</figcaption>
+    </figure>
+    <div class="nota">
+      <h3>Execute localmente (Node 24+)</h3>
+<pre><code>npm run verify
+npm run example:restore-from-incerta-granted</code></pre>
+      <p>A suíte atual fecha em <strong>88 testes</strong> passando, com replay, persistência e exemplos de linha de comando.</p>
+    </div>
+  </section>
+
+  <section id="retorno">
+    <h2>03 &nbsp; A janela de retorno explícita</h2>
+    <p>Se Rui interrompeu uma fala de Lia com <code>start(offer, { returnTo: 'Lia' })</code>, ceder o turno abre a janela <code>pendingReturn</code>. Enquanto ela está aberta, pedidos, revisões, retiradas e impressões seguem funcionando sem consumi-la.</p>
+    <p>A partir da <code>0.1.40</code>, o fim da janela nunca é silencioso. Há exatamente dois desfechos possíveis:</p>
+    <table>
+      <thead><tr><th>Evento</th><th>Quando acontece</th><th>Efeito</th></tr></thead>
+      <tbody>
+        <tr><td><code>returnResolved</code></td><td>Aplicação chama <code>resolveReturn({ relevant })</code></td><td>Encerra a janela e devolve <code>returnTo</code> (se <code>relevant: true</code>) ou <code>null</code>.</td></tr>
+        <tr><td><code>returnExpired</code></td><td>Nova concessão efetiva via <code>grant()</code></td><td>Registrado imediatamente antes de <code>granted</code>. <code>grant()</code> com fila vazia preserva a janela.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="replicacao">
+    <h2>04 &nbsp; Replicação ao vivo e replay estrito</h2>
+    <p>Uma réplica pode acompanhar a sala evento a evento combinando <code>subscribe</code> e <code>apply</code>, ou restaurar um log completo com <code>Room.fromEvents</code>.</p>
+    <figure>
+<pre><code>const members = ['Lia', 'Rui', 'Bia']
+const src = new Room(members)
+const replica = new Room(members)
+
+// Catch-up a partir de fromSeq + continuação ao vivo sem lacunas nem duplicatas
+const off = src.subscribe((ev) => replica.apply(ev), { fromSeq: 1 })
+
+src.request('Lia', 'media')
+src.grant()
+off()</code></pre>
+      <figcaption>Figura 3 · A fila interna de notificação (<code>#flush</code>) é não-reentrante e FIFO. Cada assinatura mantém seu próprio cursor de <code>seq</code> e uma identidade única para <code>off()</code>.</figcaption>
+    </figure>
+    <p>O método <code>room.apply(ev)</code> valida sequência, participante, versão, prioridade, ID contíguo e ordem da fila antes de mutar o estado. Um erro em um listener é isolado para não derrubar a sala.</p>
+  </section>
+
+  <section id="persistencia">
+    <h2>05 &nbsp; Persistência local em JSONL (<code>./store</code>)</h2>
+    <p>O módulo opcional <code>store.mjs</code> (32 linhas, apenas <code>node:fs</code>) grava cada evento como uma linha JSON terminada em <code>\n</code> com <code>flush: true</code>. Esse desenho tem um limite deliberado: <strong>um único escritor por arquivo</strong>.</p>
+    <figure>
+<pre><code>import { append, loadRoom } from './store.mjs'
+
+const room = loadRoom('room.jsonl', ['Lia', 'Rui', 'Bia'])
+let failure = null
+const persist = (ev) => {
+  if (failure) return
+  try { append('room.jsonl', ev) } catch (err) { failure = err }
+}
+room.subscribe(persist)</code></pre>
+      <figcaption>Figura 4 · Como <code>subscribe</code> isola erros de listener, capturar a falha explicitamente impede lacunas silenciosas no disco.</figcaption>
+    </figure>
+    <p>Ao recarregar após uma queda, <code>loadRoom</code> lê apenas até o último <code>\n</code>, valida todas as linhas confirmadas via <code>Room.fromEvents</code> e só então descarta eventual cauda incompleta. Corrupção confirmada lança erro sem alterar o arquivo.</p>
+  </section>
+
+  <section id="limites">
+    <h2>06 &nbsp; O que fica de fora</h2>
+    <ul>
+      <li><strong>Áudio, modelos e rede:</strong> o núcleo coordena regras locais; transporte e voz pertencem à aplicação consumidora.</li>
+      <li><strong>Precedência entre humano, retorno e fila:</strong> a sala registra estados e exige concessão explícita. Ela não decide política editorial de interrupção.</li>
+      <li><strong>Múltiplos escritores em disco:</strong> <code>store.mjs</code> assume um processo por arquivo.</li>
+      <li><strong>Estado da revisão:</strong> este repositório está em revisão local. Nenhuma publicação pública é feita sem autorização explícita.</li>
+    </ul>
+  </section>
+</article>
+</main>
+
+<footer>
+  ReCoTurn v0.1.49 · Documentação seguindo os <a href="../EDITORIAL.md">princípios editoriais</a> inspirados em <a href="https://crbazevedo.github.io/Oficina-Viva/">Oficina Viva</a>.
+</footer>
+</body>
+</html>

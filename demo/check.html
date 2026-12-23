@@ -1,0 +1,66 @@
+<meta charset="utf-8"><iframe src="index.html" width="1000" height="800"></iframe><pre>pendente</pre>
+<script>
+window.onload=()=>{
+const out=document.querySelector('pre')
+try {
+const doc=document.querySelector('iframe').contentDocument
+const get=s=>doc.querySelector(s)
+const click=s=>{if(get(s).disabled)throw Error(s);get(s).click()}
+const person=n=>click('[data-name="'+n+'"] button:not(.impress)')
+const check=(val,msg)=>{if(!val)throw Error(msg);out.textContent+='\nOK '+msg}
+out.textContent=''
+const impress=(n,t)=>{get('[data-name="'+n+'"] input').value=t;click('[data-name="'+n+'"] .impress')}
+impress('Lia','discordo');impress('Rui','faltam dados');impress('Bia','posso esperar')
+check(get('[data-name="Lia"] small').textContent==='discordo' && get('#queue').textContent==='Vazia','impressão visível sem fila')
+impress('Lia','agora concordo')
+check(get('[data-name="Lia"] small').textContent==='agora concordo','revisão da impressão visível')
+click('#reset')
+person('Lia');person('Rui');person('Bia');person('Bia')
+check(get('#queue').textContent==='Lia → Rui','fila após retirada de Bia')
+click('#grant')
+check(get('#grant').disabled && get('#start').disabled===false,'concessão exclusiva')
+click('#yield');click('#grant');click('#start')
+check(get('#holder').textContent==='Rui · em curso' && get('#start').disabled,'Rui ativo')
+click('#yield')
+check(get('#holder').textContent==='Sala livre' && get('#queue').textContent==='Vazia','sala livre')
+out.textContent+='\n'+get('ol').innerText
+check(get('ol').children.length===9,'9 eventos')
+click('#reset')
+check(get('ol').children.length===0 && get('#grant').disabled,'reinício')
+for(const action of ['desistir','yes','no']){
+  click('#reset')
+  person('Lia')
+  click('#grant')
+  get('#previous').value='Rui'
+  if(action!=='desistir')click('#start')
+  click('#yield')
+  if(action==='desistir'){
+    check(get('#decision').hidden && get('ol').children.length===3 &&
+      get('#hint').textContent.includes('Nenhum retorno'),'pré-início')
+  }else{
+    check(!get('#decision').hidden && get('#hint').textContent.includes('Rui'),'oportunidade para Rui')
+    click('#'+action)
+    check(get('#decision').hidden && get('#holder').textContent==='Sala livre' &&
+      get('#queue').textContent==='Vazia' && get('ol').children.length===5 &&
+      get('li:last-child code').textContent.includes('returnResolved') &&
+      get('#hint').textContent.includes(action==='yes'?'Rui pode retomar':'Sem retorno'),
+      action==='yes'?'retorno válido':'retorno inválido')
+  }
+  out.textContent+='\n'+get('#hint').textContent+'\n'+get('ol').innerText
+}
+click('#reset')
+person('Lia')
+click('#grant')
+get('#previous').value='Rui'
+click('#start')
+click('#yield')
+check(!get('#decision').hidden && get('#hint').textContent.includes('Rui'),'retorno pendente antes de conceder')
+person('Rui')
+check(get('#grant').disabled===false,'conceder disponível com retorno pendente')
+click('#grant')
+check(get('#decision').hidden && get('#holder').textContent==='Rui · vez concedida' &&
+  !get('#hint').textContent.includes('ainda é relevante'),'conceder encerra retorno pendente')
+out.textContent+='\n'+get('#hint').textContent+'\n'+get('ol').innerText
+} catch(e){out.textContent+='FAIL '+e}
+}
+</script>

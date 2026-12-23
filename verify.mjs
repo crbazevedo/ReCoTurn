@@ -1,0 +1,47 @@
+#!/usr/bin/env node
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { Room } from './room.mjs'
+import { append, loadRoom } from './store.mjs'
+
+function runStep(name, cmd, args) {
+  const r = spawnSync(cmd, args, { encoding: 'utf8' })
+  if (r.status !== 0) {
+    console.error(`[FAIL] ${name}\n${r.stderr || r.stdout}`)
+    process.exit(1)
+  }
+  console.log(`[PASS] ${name}`)
+}
+
+// 1. Full unit test suite
+runStep('unit tests (package scripts.test)', process.execPath, ['--run', 'test'])
+
+// 2. Live replay + JSONL persistence round-trip smoke
+const dir = mkdtempSync(join(tmpdir(), 'rc-verify-'))
+const file = join(dir, 'room.jsonl')
+try {
+  const members = ['Lia', 'Rui', 'Bia']
+  const src = new Room(members)
+  src.subscribe((ev) => append(file, ev))
+  src.impress('Lia', 'verify replay')
+  const active = src.start(src.request('Rui', 'media') && src.grant(), { returnTo: 'Lia' })
+  src.yieldTurn(active)
+  src.request('Bia', 'media')
+  src.grant() // returnExpired + granted
+
+  const loaded = loadRoom(file, members)
+  if (JSON.stringify(loaded.state) !== JSON.stringify(src.state) || JSON.stringify(loaded.events) !== JSON.stringify(src.events)) {
+    throw new Error('Replay/persistence mismatch')
+  }
+  console.log(`[PASS] replay + JSONL persistence (${loaded.events.length} events)`)
+} finally {
+  rmSync(dir, { recursive: true, force: true })
+}
+
+// 3. Example CLI smoke
+runStep('example:from-events', process.execPath, ['example-from-events.mjs'])
+runStep('example:return-expired', process.execPath, ['example-return-expired.mjs'])
+
+console.log('ReCoTurn 0.1.49 verify: ALL CHECKS PASSED')

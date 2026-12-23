@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReCoTurn · Sala de teste</title>
+<link rel="stylesheet" href="style.css">
+<main>
+  <header><strong><span>◒</span> ReCoTurn</strong><button id="reset">↻ Reiniciar</button></header>
+  <p class="note">Simulação local · Sem áudio, modelos ou integração com a Oficina.</p>
+  <div class="layout">
+    <div>
+      <section class="stage">
+        <small>VEZ ATUAL</small>
+        <h1 id="holder" aria-live="polite">Carregando…</h1>
+        <p id="hint" role="status">Abra pelo endereço local indicado no README.</p>
+        <label id="origin" hidden>Titular anterior
+          <select id="previous"><option value="">Sem retorno</option></select>
+        </label>
+        <div id="decision" hidden>
+          <div class="actions">
+            <button id="yes">Ainda relevante</button>
+            <button id="no">Sem relevância</button>
+          </div>
+          <p>Conceder outra vez encerra esta oportunidade.</p>
+        </div>
+        <div class="actions">
+          <button id="grant" disabled>Conceder</button>
+          <button id="start" disabled>Iniciar</button>
+          <button id="yield" disabled>Ceder</button>
+        </div>
+      </section>
+      <section>
+        <h2>Participantes</h2>
+        <div id="people"></div>
+        <div class="queue"><b>Fila</b> <span id="queue"></span></div>
+      </section>
+    </div>
+    <section class="history">
+      <h2>Eventos <output id="count">0</output></h2>
+      <ol id="events" aria-live="polite"></ol>
+    </section>
+  </div>
+</main>
+<script type="module" src="demo.mjs"></script>
+</html>
