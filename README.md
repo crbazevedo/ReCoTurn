@@ -60,6 +60,28 @@ room.yieldTurn(turn)
 room.resolveReturn({ relevant: true })              // clean return window to Human
 ```
 
+## When a Human Cuts In
+
+Call `interrupt()` only when a person takes the floor. An "uh-huh" calls nothing, or becomes `impress()`; an agent that disagrees uses `request()`. The room does not know who is human: your app decides.
+
+```js
+room.subscribe((ev) => {
+  if (ev.type === 'interrupted') stopAudio(ev.interrupted) // id of the turn that ended
+})
+
+const human = room.interrupt(room.state.turn, 'Human')   // null if no turn is in progress
+// ... the human speaks, then:
+room.yieldTurn(human)
+const name = room.resolveReturn({ relevant: true })      // only the name of who was cut off
+if (name) {
+  const cut = room.events.find((ev) => ev.type === 'interrupted' && ev.id === human.id)
+  const { urgency, topic } = room.events.find((ev) => ev.id === cut.interrupted)
+  room.request(name, urgency, { topic })                 // back in the queue, same topic
+}
+```
+
+`interrupted` ends one turn and opens the next, with no `yielded`, `granted` or `started`. The queue is untouched: a request the human already had stays there, even without a topic (an exception to `request()`, which never queues a duplicate of the current turn). If they have already said it, call `withdraw()`.
+
 ## What ReCoTurn Owns vs. Your App
 
 - **ReCoTurn owns:** turn protocol, urgency queue, revision/withdrawal validity, `pendingReturn` windows, strict `O(1)` `apply()`, deterministic `fromEvents()` replay, and single-writer JSONL persistence (`./store`).

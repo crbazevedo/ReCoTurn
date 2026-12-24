@@ -1,5 +1,9 @@
 # ReCoTurn Changelog
 
+## Unreleased
+- Added `room.interrupt(turn, by)`: ends the current turn and gives `by` the floor in a single `interrupted` event, with `returnTo` set to whoever was cut off (`RCT-18`).
+- Existing logs replay unchanged; older versions reject logs containing `interrupted` instead of misreading them.
+
 ## 0.1.48
 - Consolidated `README.md` and added `CHANGELOG.md` covering `0.1.30`–`0.1.47` (`TM-006`).
 
