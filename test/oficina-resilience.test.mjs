@@ -1,0 +1,51 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs, { mkdtempSync, rmSync, writeSync } from 'node:fs'
+import { syncBuiltinESMExports } from 'node:module'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { loadRoom } from '../src/store.mjs'
+import { OficinaRoom, openOficinaRoom } from '../src/oficina-adapter.mjs'
+
+const P = ['Lia', 'Rui', 'Bia']
+
+test('RCT-17 C1: escrita que falha pela metade e novo sync deixam um log que carrega', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rc-rct17-'))
+  const file = join(dir, 'room.jsonl')
+  const real = fs.appendFileSync
+  try {
+    const s = openOficinaRoom(P, file)
+    s.room.room.impress('Lia', 'um')
+    s.room.room.impress('Lia', 'dois')
+    let n = 0
+    fs.appendFileSync = (fd, data, opts) => {
+      if ((n += 1) === 2) { writeSync(fd, data.slice(0, 10)); throw new Error('disco cheio') }
+      return real(fd, data, opts)
+    }
+    syncBuiltinESMExports()
+    try { assert.throws(() => s.sync(), /disco cheio/) } finally { fs.appendFileSync = real; syncBuiltinESMExports() }
+    s.sync()
+    assert.deepEqual(loadRoom(file, P).events, s.room.events)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('RCT-17 C2: negotiateNext com returnTo inválido deixa a vez livre e o pedido na fila', async () => {
+  const r = new OficinaRoom(P)
+  r.register({ autor: 'Rui', impressao: { alvo: 'a', urgencia: 'alta' } }, { atitude: 'intervir' })
+  await assert.rejects(() => r.negotiateNext(async () => ({ acao: 'ceder' }), { returnTo: 'Rui' }), RangeError)
+  assert.equal(r.state.turn, null)
+  assert.equal(r.state.queue.length, 1)
+  const ok = await r.negotiateNext(async () => ({ acao: 'ceder' }))
+  assert.equal(ok.granted, true)
+})
+
+test('RCT-17 C3: revise com token velho não diz "revised" com token nulo', () => {
+  const r = new OficinaRoom(P)
+  const a = { autor: 'Rui', impressao: { alvo: 'a', urgencia: 'media' } }
+  r.register(a, { atitude: 'intervir' })
+  r.room.revise(r.state.queue[0], 'alta') // outro caminho invalida o token guardado
+  const res = r.register({ ...a, impressao: { ...a.impressao, urgencia: 'baixa' } }, { atitude: 'intervir' })
+  assert.notEqual(res.action === 'revised' && res.token === null, true)
+  assert.equal(res.action, 'revised')
+  assert.equal(res.token.urgency, 'baixa')
+})

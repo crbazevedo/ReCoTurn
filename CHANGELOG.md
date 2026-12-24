@@ -1,6 +1,7 @@
 # ReCoTurn Changelog
 
 ## Unreleased
+- Oficina adapter keeps log and turn usable after failures: `sync()` repairs a torn write before a retry, `negotiateNext` rejects a bad `returnTo` before granting, and `register` revises the really queued request instead of returning `revised` with a null token (`RCT-17`).
 - `append` refuses an event that is not the next one in the log, so a session that missed another session's writes can't corrupt it (`RCT-15`). Simultaneous writers are still not supported.
 - `openOficinaRoom().sync()` counts each event as it is written, so a failure midway no longer writes events twice.
 - Aligned the `Room` and `OficinaRoom` type declarations with the runtime, without the `[key: string]: unknown` escape hatch in `OficinaRoom`, and added a type sample checked by CI.

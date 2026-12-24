@@ -87,9 +87,17 @@ export class OficinaRoom {
 
     const prev = this.#tokens.get(key)
     if (prev) {
-      const next = this.#room.revise(prev, urgency)
-      if (next) this.#tokens.set(key, next)
-      return { action: 'revised', token: next }
+      let next = this.#room.revise(prev, urgency)
+      if (!next) {
+        // Stored token is stale: revise the request that is really queued, if any.
+        const current = this.#room.state.queue.find(req => req.topic && this.#key(req.participant, req.topic) === key)
+        next = current ? this.#room.revise(current, urgency) : null
+      }
+      if (next) {
+        this.#tokens.set(key, next)
+        return { action: 'revised', token: next }
+      }
+      this.#tokens.delete(key) // request is gone (granted or withdrawn): fall through to a fresh one
     }
 
     const token = this.#room.request(autor, urgency, { topic: impressao.alvo })
@@ -118,6 +126,10 @@ export class OficinaRoom {
       return { granted: false, reason: 'declined' }
     }
 
+    // Check before granting: start() throws on a bad returnTo, which would leave the floor taken.
+    if (returnTo !== undefined && (!this.#room.state.participants.includes(returnTo) || returnTo === snapshot.participant)) {
+      throw new RangeError('O titular anterior deve ser outro participante da sala')
+    }
     const offer = this.#room.grant()
     if (!offer || offer.id !== snapshot.id) {
       return { granted: false, reason: 'queue_changed' }
@@ -171,7 +183,13 @@ export function openOficinaRoom(participants, filePath) {
       const from = persistedCount
       // Counted one by one, so a failure midway never writes an event twice.
       while (persistedCount < evs.length) {
-        append(filePath, evs[persistedCount])
+        try {
+          append(filePath, evs[persistedCount])
+        } catch (err) {
+          // A write that failed partway leaves a torn last line; loading drops it so a retry can append.
+          try { loadRoom(filePath, participants) } catch { /* keep the original error */ }
+          throw err
+        }
         persistedCount += 1
       }
       return persistedCount - from
