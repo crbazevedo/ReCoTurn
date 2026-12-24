@@ -19,29 +19,18 @@ function normalizeUrgency(value) {
  */
 export class OficinaRoom {
   #room
-  #tokens = new Map() // `${autor}\0${alvoKey}` -> frozen Room token
   #humanPressed = false
 
   constructor(participants, room = null) {
     this.#room = room || new Room(participants)
-    this.#hydrateTokens()
   }
 
   /**
-   * Reconstructs an OficinaRoom from an event log while hydrating `#tokens`
-   * from queued requests so revise/withdraw still work after replay.
+   * Reconstructs an OficinaRoom from an event log. Revise and withdraw look the
+   * request up in the queue, so they work after replay.
    */
   static fromEvents(participants, events) {
     return new OficinaRoom(participants, Room.fromEvents(participants, events))
-  }
-
-  #hydrateTokens() {
-    this.#tokens.clear()
-    for (const req of this.#room.state.queue) {
-      if (req.topic) {
-        this.#tokens.set(this.#key(req.participant, req.topic), req)
-      }
-    }
   }
 
   get room() { return this.#room }
@@ -55,6 +44,11 @@ export class OficinaRoom {
 
   #key(autor, alvo) {
     return `${autor}\0${alvo.toLowerCase()}`
+  }
+
+  /** The request really queued for this key; a copy kept here would go stale when the room is used directly. */
+  #queued(key) {
+    return this.#room.state.queue.find(req => req.topic && this.#key(req.participant, req.topic) === key)
   }
 
   activeTargets(autor) {
@@ -73,11 +67,7 @@ export class OficinaRoom {
     this.#room.impress(autor, summarize(impressao, impressao.alvo))
 
     if (atitude === 'retirar' || impressao.estado === 'retirada') {
-      const token = this.#tokens.get(key)
-      if (token) {
-        this.#room.withdraw(token)
-        this.#tokens.delete(key)
-      }
+      this.#room.withdraw(this.#queued(key))
       return { action: 'withdrawn', alvo: impressao.alvo }
     }
 
@@ -85,23 +75,13 @@ export class OficinaRoom {
       return { action: 'impressed_only', alvo: impressao.alvo }
     }
 
-    const prev = this.#tokens.get(key)
-    if (prev) {
-      let next = this.#room.revise(prev, urgency)
-      if (!next) {
-        // Stored token is stale: revise the request that is really queued, if any.
-        const current = this.#room.state.queue.find(req => req.topic && this.#key(req.participant, req.topic) === key)
-        next = current ? this.#room.revise(current, urgency) : null
-      }
-      if (next) {
-        this.#tokens.set(key, next)
-        return { action: 'revised', token: next }
-      }
-      this.#tokens.delete(key) // request is gone (granted or withdrawn): fall through to a fresh one
+    const current = this.#queued(key)
+    if (current) {
+      const next = this.#room.revise(current, urgency)
+      return { action: 'revised', token: next }
     }
 
     const token = this.#room.request(autor, urgency, { topic: impressao.alvo })
-    if (token) this.#tokens.set(key, token)
     return { action: 'requested', token }
   }
 
@@ -127,7 +107,7 @@ export class OficinaRoom {
     }
 
     // Check before granting: start() throws on a bad returnTo, which would leave the floor taken.
-    if (returnTo !== undefined && (!this.#room.state.participants.includes(returnTo) || returnTo === snapshot.participant)) {
+    if (returnTo && (!this.#room.state.participants.includes(returnTo) || returnTo === snapshot.participant)) {
       throw new RangeError('O titular anterior deve ser outro participante da sala')
     }
     const offer = this.#room.grant()
@@ -138,7 +118,6 @@ export class OficinaRoom {
       ? this.#room.start(offer, { returnTo })
       : this.#room.start(offer)
 
-    if (snapshot.topic) this.#tokens.delete(this.#key(snapshot.participant, snapshot.topic))
     return { granted: true, offer, active, acao: result.acao, alvo: snapshot.topic }
   }
 
@@ -155,7 +134,7 @@ import { loadRoom } from './store.mjs'
 
 /**
  * ReCoTurn v0.2.0 crash-replay helper (`RCT-06`, Grok spec):
- * Reconstructs an `OficinaRoom` (with hydrated `#tokens`) from a JSONL log
+ * Reconstructs an `OficinaRoom` from a JSONL log
  * managed by `store.mjs`. Missing file returns a fresh `OficinaRoom`.
  */
 export function loadOficinaRoom(participants, filePath) {
@@ -186,8 +165,12 @@ export function openOficinaRoom(participants, filePath) {
         try {
           append(filePath, evs[persistedCount])
         } catch (err) {
-          // A write that failed partway leaves a torn last line; loading drops it so a retry can append.
-          try { loadRoom(filePath, participants) } catch { /* keep the original error */ }
+          // Loading drops a line written halfway, so a retry can append. A line written whole before
+          // the error counts as written, or every retry would be out of sequence.
+          try {
+            const saved = loadRoom(filePath, participants).events[persistedCount]
+            if (saved && JSON.stringify(saved) === JSON.stringify(evs[persistedCount])) persistedCount += 1
+          } catch { /* keep the original error */ }
           throw err
         }
         persistedCount += 1

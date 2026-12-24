@@ -49,3 +49,45 @@ test('RCT-17 C3: revise com token velho não diz "revised" com token nulo', () =
   assert.equal(res.action, 'revised')
   assert.equal(res.token.urgency, 'baixa')
 })
+
+test('RCT-17 C1: evento gravado por inteiro mas com erro no flush não trava os próximos sync', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rc-rct17-'))
+  const file = join(dir, 'room.jsonl')
+  const real = fs.appendFileSync
+  try {
+    const s = openOficinaRoom(P, file)
+    s.room.room.impress('Lia', 'um')
+    fs.appendFileSync = (fd, data) => { writeSync(fd, data); throw new Error('EIO') }
+    syncBuiltinESMExports()
+    try { assert.throws(() => s.sync(), /EIO/) } finally { fs.appendFileSync = real; syncBuiltinESMExports() }
+    s.room.room.impress('Lia', 'dois')
+    s.sync()
+    assert.deepEqual(loadRoom(file, P).events, s.room.events)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('RCT-17 C2: returnTo nulo continua valendo como "sem retorno"', async () => {
+  const r = new OficinaRoom(P)
+  r.register({ autor: 'Rui', impressao: { alvo: 'a', urgencia: 'alta' } }, { atitude: 'intervir' })
+  assert.equal((await r.negotiateNext(async () => ({ acao: 'ceder' }), { returnTo: null })).granted, true)
+})
+
+test('RCT-17 C3: retirar com token velho tira mesmo o pedido da fila', () => {
+  const r = new OficinaRoom(P)
+  const a = { autor: 'Rui', impressao: { alvo: 'a', urgencia: 'media' } }
+  r.register(a, { atitude: 'intervir' })
+  r.room.revise(r.state.queue[0], 'alta')
+  assert.equal(r.register(a, { atitude: 'retirar' }).action, 'withdrawn')
+  assert.equal(r.state.queue.length, 0)
+  assert.equal(r.register(a, { atitude: 'intervir' }).action, 'requested')
+})
+
+test('RCT-17 C3: pedido já concedido ou retirado por outro caminho vira um pedido novo', () => {
+  const r = new OficinaRoom(P)
+  const a = { autor: 'Rui', impressao: { alvo: 'a', urgencia: 'media' } }
+  r.register(a, { atitude: 'intervir' })
+  r.room.withdraw(r.state.queue[0])
+  const res = r.register(a, { atitude: 'intervir' })
+  assert.equal(res.action, 'requested')
+  assert.equal(r.state.queue.length, 1)
+})
