@@ -11,3 +11,5 @@ export class OficinaRoom {
   [key: string]: unknown
   submit?(participant: string, urgency: Urgency, topic?: string): unknown
 }
+
+export function loadOficinaRoom(participants: readonly string[], filePath: string): OficinaRoom
