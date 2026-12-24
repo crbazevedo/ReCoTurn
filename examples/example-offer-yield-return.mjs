@@ -1,4 +1,4 @@
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 const room = new Room(['Lia', 'Rui', 'Bia'])
 room.request('Rui', 'media')

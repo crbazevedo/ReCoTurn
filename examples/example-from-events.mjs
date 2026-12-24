@@ -1,4 +1,4 @@
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 const original = new Room(['Lia', 'Rui', 'Bia'])
 original.impress('Lia', 'discordo')

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 function hashRoom(room) {
   return createHash('sha256')

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('0.1.33: retirada válida durante janela pendingReturn remove pedido sem consumir retorno', () => {
   const room = new Room(['Lia', 'Rui', 'Bia', 'Caio'])

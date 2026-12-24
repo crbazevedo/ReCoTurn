@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('0.1.36: grant() com fila vazia durante pendingReturn devolve null e preserva janela', () => {
   const room = new Room(['Lia', 'Rui'])

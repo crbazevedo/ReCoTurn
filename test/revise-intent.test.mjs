@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('revisar a impressão e o pedido muda a urgência sem conceder a vez', () => {
   const room = new Room(['Lia', 'Rui', 'Bia'])

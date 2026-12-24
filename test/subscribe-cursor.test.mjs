@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('0.1.45: mutação durante catch-up de subscribe({fromSeq}) não cria lacuna nem duplicata', () => {
   const members = ['Lia', 'Rui']

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { OficinaRoom } from '../oficina-adapter.mjs'
+import { OficinaRoom } from '../src/oficina-adapter.mjs'
 
 function makeEntrada(autor, alvo, overrides = {}) {
   return {
@@ -116,8 +116,8 @@ test('v0.2.0: loadOficinaRoom hydrates from JSONL log and handles missing file c
   const { mkdtempSync, rmSync } = await import('node:fs')
   const { tmpdir } = await import('node:os')
   const { join } = await import('node:path')
-  const { append } = await import('../store.mjs')
-  const { loadOficinaRoom } = await import('../oficina-adapter.mjs')
+  const { append } = await import('../src/store.mjs')
+  const { loadOficinaRoom } = await import('../src/oficina-adapter.mjs')
 
   const dir = mkdtempSync(join(tmpdir(), 'rc-oficina-store-'))
   try {
@@ -143,7 +143,7 @@ test('RCT-09: openOficinaRoom syncs only new events idempotently across reopen',
   const { mkdtempSync, rmSync } = await import('node:fs')
   const { tmpdir } = await import('node:os')
   const { join } = await import('node:path')
-  const { openOficinaRoom } = await import('../oficina-adapter.mjs')
+  const { openOficinaRoom } = await import('../src/oficina-adapter.mjs')
 
   const dir = mkdtempSync(join(tmpdir(), 'rc-open-oficina-'))
   try {

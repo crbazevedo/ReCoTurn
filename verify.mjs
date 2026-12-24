@@ -3,8 +3,8 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Room } from './room.mjs'
-import { append, loadRoom } from './store.mjs'
+import { Room } from './src/room.mjs'
+import { append, loadRoom } from './src/store.mjs'
 
 function runStep(name, cmd, args) {
   const r = spawnSync(cmd, args, { encoding: 'utf8' })

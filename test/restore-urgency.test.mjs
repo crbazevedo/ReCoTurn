@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('com a sala livre, restaurar a urgência preserva o ID e recupera o lugar', () => {
   const room = new Room(['Lia', 'Rui', 'Bia'])

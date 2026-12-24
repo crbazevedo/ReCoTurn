@@ -8,7 +8,7 @@
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('SYN-01 Persona 1: Impatient Interrupter yields and preserves return window across 3 turns', () => {
   const room = new Room(['Host', 'Interrupter'])

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 function setup() {
   const room = new Room(['Produto', 'Qualidade', 'Engenharia'])

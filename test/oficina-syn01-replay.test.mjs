@@ -7,8 +7,8 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { OficinaRoom, loadOficinaRoom } from '../oficina-adapter.mjs'
-import { append } from '../store.mjs'
+import { OficinaRoom, loadOficinaRoom } from '../src/oficina-adapter.mjs'
+import { append } from '../src/store.mjs'
 
 function entry(autor, alvo, overrides = {}) {
   return {

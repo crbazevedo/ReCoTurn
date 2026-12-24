@@ -1,4 +1,4 @@
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 const el = id => document.getElementById(id)
 const names = ['Lia', 'Rui', 'Bia']

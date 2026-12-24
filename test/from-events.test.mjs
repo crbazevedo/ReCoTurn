@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('0.1.41: Room.fromEvents reconstrói estado exato em qualquer ponto inclusive com pendingReturn', () => {
   const original = new Room(['Lia', 'Rui', 'Bia'])

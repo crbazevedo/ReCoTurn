@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('duas concessões no mesmo ciclo reservam uma única vez até a cessão', async () => {
   const room = new Room(['Lia', 'Rui'])

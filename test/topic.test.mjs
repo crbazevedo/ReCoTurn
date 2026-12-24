@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('same participant can hold multiple pending requests with distinct topics', () => {
   const room = new Room(['product', 'quality', 'engineering'])

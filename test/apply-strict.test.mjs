@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('0.1.42: réplica via room.apply(ev) espelha estado e eventos a cada passo', () => {
   const members = ['Lia', 'Rui', 'Bia']

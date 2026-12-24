@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('durante a fala, impressão e revisão alheias não interrompem o turno', () => {
   const room = new Room(['Lia', 'Rui', 'Bia'])
