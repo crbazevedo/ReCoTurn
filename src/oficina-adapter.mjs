@@ -168,13 +168,13 @@ export function openOficinaRoom(participants, filePath) {
     },
     sync() {
       const evs = room.events
-      let written = 0
-      for (let i = persistedCount; i < evs.length; i++) {
-        append(filePath, evs[i])
-        written += 1
+      const from = persistedCount
+      // Counted one by one, so a failure midway never writes an event twice.
+      while (persistedCount < evs.length) {
+        append(filePath, evs[persistedCount])
+        persistedCount += 1
       }
-      persistedCount = evs.length
-      return written
+      return persistedCount - from
     }
   }
 }
