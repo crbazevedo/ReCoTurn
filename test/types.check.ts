@@ -4,6 +4,8 @@ import { Room } from 'recoturn-local'
 import type { ActiveTurn, GrantedTurn, RoomEvent, RoomRequest, Urgency } from 'recoturn-local'
 import { OficinaRoom, loadOficinaRoom, openOficinaRoom } from 'recoturn-local/oficina'
 import { append, loadRoom } from 'recoturn-local/store'
+import { gate } from 'recoturn-local/gate'
+import type { GateAction, GateDecision } from 'recoturn-local/gate'
 
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false
@@ -76,3 +78,8 @@ exact<OficinaRoom>()(loadOficinaRoom(members, 'missing.jsonl'))
 exact<number>()(openOficinaRoom(members, 'missing.jsonl').sync())
 exact<Room>()(loadRoom('missing.jsonl', members))
 exact<(file: string, ev: RoomEvent) => void>()(append)
+
+const decision = exact<GateDecision>()(gate({ text: 'uh-huh', durationMs: 250, keptSpeaking: false }, { ease: 0.5 }))
+exact<GateAction>()(decision.action)
+exact<string>()(decision.reason)
+exact<GateDecision>()(gate('espera'))

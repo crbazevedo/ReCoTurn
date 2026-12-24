@@ -82,9 +82,13 @@ if (name) {
 
 `interrupted` ends one turn and opens the next, with no `yielded`, `granted` or `started`. The queue is untouched: a request the human already had stays there, even without a topic (an exception to `request()`, which never queues a duplicate of the current turn). If they have already said it, call `withdraw()`.
 
+### Overlap Gate (`./gate`)
+
+`gate({ text, durationMs?, keptSpeaking? }, { ease? })` is a pure PT/EN helper returning `{ action: 'yield' | 'ignore' | 'unsure', reason }`. Raise `ease` (`0..1`, default `0.5`) to give way more easily; when words cannot settle it, it answers `'unsure'`.
+
 ### Benchmark Your Decision
 
-`node bench/interrupt.mjs` scores three simple policies (always yield, never yield, a word list) on scripted conversations with 2 to 5 speakers. To score your own, sync or async:
+`node bench/interrupt.mjs` scores four policies (always yield, never yield, a word list, and `gate`) on scripted conversations with 2 to 5 speakers. To score your own, sync or async:
 
 ```js
 import { benchInterrupt } from './bench/interrupt.mjs'
@@ -93,7 +97,7 @@ const decide = ({ participant, text }, { speaker, saying, participants, history 
 console.log(JSON.stringify(await benchInterrupt(decide), null, 2)) // true yields the floor
 ```
 
-It reports how often the floor was yielded to real interruptions (higher is better) and to backchannels like "uh-huh" (lower is better), always apart. **The conversations are synthetic and hand-written: the numbers say nothing about real speech or audio.** `saying` is the speaker's whole line, and the floor always goes back to them, so every policy hears the same script. Motivated by [arXiv:2610.20172](https://arxiv.org/abs/2610.20172); not a reproduction of it.
+It reports how often the floor was yielded to real interruptions (higher is better) and to backchannels like "uh-huh" (lower is better), always apart. **Both the benchmark set and the held-out gate set in `test/gate.test.mjs` are small, synthetic, and hand-written: the numbers say nothing about real speech or audio.** `saying` is the speaker's whole line, and the floor always goes back to them, so every policy hears the same script. Motivated by [arXiv:2610.20172](https://arxiv.org/abs/2610.20172); not a reproduction of it.
 
 ## What ReCoTurn Owns vs. Your App
 
@@ -102,7 +106,7 @@ It reports how often the floor was yielded to real interruptions (higher is bett
 
 ## Repository Layout
 
-- Core runtime: `src/room.mjs`, `src/store.mjs`, `src/oficina-adapter.mjs` (plus matching `.d.ts` declarations and backward-compatible subpath exports).
+- Core runtime: `src/room.mjs`, `src/store.mjs`, `src/oficina-adapter.mjs`, `src/gate.mjs` (plus matching `.d.ts` declarations and backward-compatible subpath exports).
 - `examples/` · `bench/` · `demo/` · `test/` · `verify.mjs`
 
 ## Docs & Links

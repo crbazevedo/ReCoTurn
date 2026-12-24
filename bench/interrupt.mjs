@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { Room } from '../src/room.mjs'
+import { gate } from '../src/gate.mjs'
 
 const names = ['Lia', 'Rui', 'Bia', 'Ana', 'Davi']
 
@@ -94,7 +95,8 @@ const openers = new Set(['uh-huh', 'mm-hm', 'mm', 'hmm', 'yeah', 'yes', 'yep', '
 export const policies = {
   alwaysYield: () => true,
   neverYield: () => false,
-  wordList: ({ text }) => !openers.has(text.toLowerCase().match(/[a-z'-]+/)?.[0])
+  wordList: ({ text }) => !openers.has(text.toLowerCase().match(/[a-z'-]+/)?.[0]),
+  gate: (utterance) => gate(utterance).action === 'yield'
 }
 
 // The seed only decides who sits in which seat (mulberry32 + Fisher-Yates).
