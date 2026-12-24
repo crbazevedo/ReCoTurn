@@ -43,6 +43,7 @@ try {
 // 3. Example CLI smoke
 runStep('example:from-events', process.execPath, ['examples/example-from-events.mjs'])
 runStep('example:return-expired', process.execPath, ['examples/example-return-expired.mjs'])
+runStep('example:stale-session', process.execPath, ['examples/example-stale-session.mjs'])
 
 // 4. Subpath exports & openOficinaRoom persistence round-trip (RCT-14)
 const rct14Dir = mkdtempSync(join(tmpdir(), 'rc-verify-rct14-'))
