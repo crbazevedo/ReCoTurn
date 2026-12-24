@@ -76,6 +76,7 @@
     "example:return-expired": "node examples/example-return-expired.mjs",
     "example:from-events": "node examples/example-from-events.mjs",
     "example:interrupt": "node examples/example-interrupt.mjs",
+    "example:stale-session": "node examples/example-stale-session.mjs",
     "bench": "node bench/bench.mjs"
   },
   "types": "./src/room.d.ts"

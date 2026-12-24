@@ -108,6 +108,7 @@ It reports how often the floor was yielded to real interruptions (higher is bett
 
 - Core runtime: `src/room.mjs`, `src/store.mjs`, `src/oficina-adapter.mjs`, `src/gate.mjs` (plus matching `.d.ts` declarations and backward-compatible subpath exports).
 - `examples/` · `bench/` · `demo/` · `test/` · `verify.mjs`
+- `node examples/example-stale-session.mjs`: a stale session is refused, reopens and continues.
 
 ## Docs & Links
 
