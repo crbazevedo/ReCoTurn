@@ -1,5 +1,8 @@
 # ReCoTurn Changelog
 
+## Unreleased
+- Aligned the `Room` and `OficinaRoom` type declarations with the runtime, without the `[key: string]: unknown` escape hatch in `OficinaRoom`, and added a type sample checked by CI.
+
 ## 0.1.48
 - Consolidated `README.md` and added `CHANGELOG.md` covering `0.1.30`–`0.1.47` (`TM-006`).
 
