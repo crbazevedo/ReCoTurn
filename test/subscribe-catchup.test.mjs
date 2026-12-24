@@ -44,12 +44,14 @@ test('0.1.44: retorno de grant() e start() não é contaminado por listener reat
 
 test('0.1.44: listener async rejeitado é isolado sem quebrar a sala', async () => {
   const room = new Room(['Lia'])
-  room.subscribe(async () => { throw new Error('async boom') })
+  const failed = []
+  room.subscribe(async () => { throw new Error('async boom') }, { onError: (err) => failed.push(err.message) })
   const seen = []
   room.subscribe((ev) => seen.push(ev.seq))
   room.request('Lia', 'media')
-  await Promise.resolve()
+  await new Promise(setImmediate)
   assert.deepEqual(seen, [1])
+  assert.deepEqual(failed, ['async boom'])
 })
 
 test('0.1.44: subscribe com { fromSeq } faz catch-up sem lacuna nem duplicata', () => {

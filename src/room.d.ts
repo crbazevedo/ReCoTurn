@@ -39,6 +39,8 @@ export interface RoomState {
 
 export interface SubscribeOptions {
   readonly fromSeq?: number
+  /** Receives what the listener throws or rejects with. Without it, the error is a process warning. */
+  readonly onError?: (error: unknown, ev: RoomEvent) => void
 }
 
 export class Room {
