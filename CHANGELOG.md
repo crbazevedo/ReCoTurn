@@ -1,6 +1,7 @@
 # ReCoTurn Changelog
 
 ## Unreleased
+- Giving the floor no longer slows down as the room grows (`RCT-25`): `grant()` and `apply()` of `granted` read the head of a heap instead of copying the room and sorting the queue. Queue order, events and replay are unchanged. Added `bench/grant.mjs`.
 - Listener errors are no longer swallowed (`RCT-26`): they go to the new `subscribe(listener, { onError })`, or become a process warning. The other listeners and the room are unaffected. The README shows how to save events and notice a refused write.
 - Oficina adapter keeps log and turn usable after failures: `sync()` recovers from a write that failed halfway or right after landing, `negotiateNext` rejects a bad `returnTo` before granting, and `register` revises or withdraws the request really in the queue, even when its own token is stale (`RCT-17`).
 - `append` refuses an event that is not the next one in the log, so a session that missed another session's writes can't corrupt it (`RCT-15`). Simultaneous writers are still not supported.
