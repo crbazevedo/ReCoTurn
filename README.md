@@ -99,6 +99,23 @@ console.log(JSON.stringify(await benchInterrupt(decide), null, 2)) // true yield
 
 It reports how often the floor was yielded to real interruptions (higher is better) and to backchannels like "uh-huh" (lower is better), always apart. **Both the benchmark set and the held-out gate set in `test/gate.test.mjs` are small, synthetic, and hand-written: the numbers say nothing about real speech or audio.** `saying` is the speaker's whole line, and the floor always goes back to them, so every policy hears the same script. Motivated by [arXiv:2610.20172](https://arxiv.org/abs/2610.20172); not a reproduction of it.
 
+## Saving Events
+
+A listener's error never reaches the call that emitted the event: pass `onError`. Without it, the error is only a process warning.
+
+```js
+import { Room } from './src/room.mjs'
+import { append, loadRoom } from './src/store.mjs'
+
+const file = 'room.jsonl'
+const room = loadRoom(file, ['Human', 'A'])
+let refused = null
+room.subscribe((ev) => { if (!refused) append(file, ev) }, { onError: (err) => { refused = err } })
+
+room.impress('A', 'draft note')
+if (refused) throw refused // not saved: discard this room, loadRoom again and redo the work
+```
+
 ## What ReCoTurn Owns vs. Your App
 
 - **ReCoTurn owns:** turn protocol, urgency queue, revision/withdrawal validity, `pendingReturn` windows, strict `O(1)` `apply()`, deterministic `fromEvents()` replay, and single-writer JSONL persistence (`./store`). A session that missed another session's writes is refused: stop at the first refusal and reopen the room. Simultaneous writers are not supported.

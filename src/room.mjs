@@ -24,6 +24,22 @@ function pendingKey(participant, topic) {
   return topic === undefined ? `${participant}\0` : `${participant}\0${topic}`
 }
 
+// A listener error goes to its onError; without one, or if onError throws, it becomes a process warning.
+// Never thrown to the caller: the room has already changed and other listeners still have to run.
+function report(error, ev, onError) {
+  try {
+    if (!onError) throw error
+    const res = onError(error, ev)
+    if (res && typeof res.then === 'function') res.then(undefined, (err) => report(err, ev))
+  } catch (err) {
+    let detail = 'the error cannot be shown as text'
+    try { detail = String(err?.message ?? err) } catch { /* keep the default */ }
+    const text = `A room listener failed at event ${ev.seq}: ${detail}`
+    if (globalThis.process?.emitWarning) process.emitWarning(text, 'ReCoTurnListenerError')
+    else console.warn(text)
+  }
+}
+
 export class Room {
   #members = new Set()
   #pending = new Map()
@@ -186,8 +202,10 @@ export class Room {
     entry.lastSeq = ev.seq
     try {
       const res = entry.fn(ev)
-      if (res && typeof res.then === 'function') res.catch(() => {})
-    } catch { /* isolate listener errors */ }
+      if (res && typeof res.then === 'function') res.then(undefined, (err) => report(err, ev, entry.onError))
+    } catch (err) {
+      report(err, ev, entry.onError)
+    }
   }
 
   #flush() {
@@ -207,11 +225,13 @@ export class Room {
 
   subscribe(listener, options) {
     if (typeof listener !== 'function') throw new TypeError('Use uma função listener')
-    const { fromSeq } = optionsOf(options)
+    const { fromSeq, onError } = optionsOf(options)
+    if (onError !== undefined && typeof onError !== 'function') throw new TypeError('Use uma função onError')
     if (fromSeq !== undefined && (!Number.isSafeInteger(fromSeq) || fromSeq < 1))
       throw new RangeError('fromSeq inválido')
     const entry = {
       fn: listener,
+      onError,
       lastSeq: fromSeq !== undefined ? fromSeq - 1 : this.#events.length
     }
     this.#listeners.set(listener, entry)
