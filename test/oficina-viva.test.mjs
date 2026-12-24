@@ -111,3 +111,30 @@ test('Grok review: OficinaRoom selective case-insensitive withdrawal after repla
   assert.equal(replayed.state.queue[0].id, hiringBefore.id)
   assert.equal(replayed.state.queue[0].version, hiringBefore.version)
 })
+
+test('v0.2.0: loadOficinaRoom hydrates from JSONL log and handles missing file cleanly', async () => {
+  const { mkdtempSync, rmSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const { append } = await import('../store.mjs')
+  const { loadOficinaRoom } = await import('../oficina-adapter.mjs')
+
+  const dir = mkdtempSync(join(tmpdir(), 'rc-oficina-store-'))
+  try {
+    const file = join(dir, 'room.jsonl')
+    const fresh = loadOficinaRoom(['Mod', 'Agent'], file)
+    assert.equal(fresh.state.queue.length, 0)
+
+    const src = new OficinaRoom(['Mod', 'Agent'])
+    src.register(makeEntrada('Agent', 'Budget', { urgencia: 'media' }), { id: 'a1', atitude: 'intervir' })
+    for (const ev of src.events) append(file, ev)
+
+    const recovered = loadOficinaRoom(['Mod', 'Agent'], file)
+    assert.equal(recovered.activeTargets('Agent').length, 1)
+    const rev = recovered.register(makeEntrada('Agent', 'budget', { estado: 'retirada' }), { id: 'w1', atitude: 'retirar' })
+    assert.equal(rev.action, 'withdrawn')
+    assert.equal(recovered.state.queue.length, 0)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
