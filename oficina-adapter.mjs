@@ -138,3 +138,15 @@ export class OficinaRoom {
     return this.#room.resolveReturn({ relevant })
   }
 }
+
+import { loadRoom } from './store.mjs'
+
+/**
+ * ReCoTurn v0.2.0 crash-replay helper (`RCT-06`, Grok spec):
+ * Reconstructs an `OficinaRoom` (with hydrated `#tokens`) from a JSONL log
+ * managed by `store.mjs`. Missing file returns a fresh `OficinaRoom`.
+ */
+export function loadOficinaRoom(participants, filePath) {
+  const room = loadRoom(filePath, participants)
+  return OficinaRoom.fromEvents(participants, room.events)
+}
