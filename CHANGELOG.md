@@ -1,5 +1,9 @@
 # ReCoTurn Changelog
 
+## Unreleased
+- `append` refuses an event that is not the next one in the log, so a session that missed another session's writes can't corrupt it (`RCT-15`). Simultaneous writers are still not supported.
+- `openOficinaRoom().sync()` counts each event as it is written, so a failure midway no longer writes events twice.
+
 ## 0.1.48
 - Consolidated `README.md` and added `CHANGELOG.md` covering `0.1.30`–`0.1.47` (`TM-006`).
 
