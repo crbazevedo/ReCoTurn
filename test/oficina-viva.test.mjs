@@ -95,3 +95,19 @@ test("OficinaRoom.fromEvents hydrates #tokens so revise and withdraw work after 
   assert.equal(wd.action, "withdrawn");
   assert.equal(replayed.state.queue.length, 0);
 });
+
+test('Grok review: OficinaRoom selective case-insensitive withdrawal after replay preserves sibling target', () => {
+  const members = ['Mod', 'Pivoter']
+  const src = new OficinaRoom(members)
+  src.register(makeEntrada('Pivoter', 'Budget', { urgencia: 'media' }), { id: 'b1', atitude: 'intervir' })
+  src.register(makeEntrada('Pivoter', 'Hiring', { urgencia: 'media' }), { id: 'h1', atitude: 'intervir' })
+  const hiringBefore = src.state.queue.find((q) => q.topic === 'Hiring')
+  assert.ok(hiringBefore)
+
+  const replayed = OficinaRoom.fromEvents(members, src.events)
+  replayed.register(makeEntrada('Pivoter', 'budget', { estado: 'retirada' }), { id: 'w1', atitude: 'retirar' })
+  assert.deepEqual(replayed.activeTargets('Pivoter').map((t) => t.alvo), ['Hiring'])
+  assert.equal(replayed.state.queue.length, 1)
+  assert.equal(replayed.state.queue[0].id, hiringBefore.id)
+  assert.equal(replayed.state.queue[0].version, hiringBefore.version)
+})
