@@ -24,6 +24,33 @@ function pendingKey(participant, topic) {
   return topic === undefined ? `${participant}\0` : `${participant}\0${topic}`
 }
 
+// Queue order: urgency, then age. Ids are unique, so no two pending requests tie.
+function compare(a, b) {
+  return priorities.indexOf(a.urgency) - priorities.indexOf(b.urgency) || a.id - b.id
+}
+
+function heapPush(heap, item) {
+  let i = heap.push(item) - 1
+  for (let up = (i - 1) >> 1; i > 0 && compare(item, heap[up]) < 0; up = (i - 1) >> 1) {
+    heap[i] = heap[up]
+    i = up
+  }
+  heap[i] = item
+}
+
+function heapPop(heap) {
+  const item = heap.pop()
+  if (!heap.length) return
+  let i = 0
+  for (let child = 1; child < heap.length; child = 2 * i + 1) {
+    if (child + 1 < heap.length && compare(heap[child + 1], heap[child]) < 0) child++
+    if (compare(item, heap[child]) <= 0) break
+    heap[i] = heap[child]
+    i = child
+  }
+  heap[i] = item
+}
+
 // A listener error goes to its onError; without one, or if onError throws, it becomes a process warning.
 // Never thrown to the caller: the room has already changed and other listeners still have to run.
 function report(error, ev, onError) {
@@ -43,6 +70,8 @@ function report(error, ev, onError) {
 export class Room {
   #members = new Set()
   #pending = new Map()
+  // Heap over #pending. Revised, withdrawn and granted entries stay behind until they surface or are compacted.
+  #heap = []
   #turn = null
   #returnTurn = null
   #events = []
@@ -96,7 +125,7 @@ export class Room {
         if (topic !== undefined) base.topic = topic
         const req = Object.freeze(base)
         this.#nextId = ev.id + 1
-        this.#pending.set(key, req)
+        this.#enqueue(key, req)
         const rec = this.#record('requested', req)
         this.#flush()
         return rec
@@ -136,7 +165,7 @@ export class Room {
       case 'granted': {
         if (this.#turn) throw new RangeError('Turno já ocupado no log')
         if (this.#returnTurn) throw new RangeError('Retorno pendente não expirado antes de granted')
-        const [head] = this.state.queue
+        const head = this.#head()
         if (!head || head.participant !== ev.participant || head.id !== ev.id || (ev.topic !== undefined && head.topic !== ev.topic))
           throw new RangeError('Concessão fora de ordem no log')
         if (ev.version !== undefined && ev.version !== head.version) throw new RangeError('Versão divergente em granted')
@@ -194,6 +223,19 @@ export class Room {
     this.#events.push(ev)
     this.#outbox.push(ev)
     return ev
+  }
+
+  #enqueue(key, request) {
+    this.#pending.set(key, request)
+    // A sorted array is a valid heap; rebuilding bounds what revise and withdraw leave behind.
+    if (this.#heap.length > 2 * this.#pending.size + 32) this.#heap = [...this.#pending.values()].sort(compare)
+    else heapPush(this.#heap, request)
+  }
+
+  #head() {
+    const heap = this.#heap
+    while (heap.length && this.#pending.get(pendingKey(heap[0].participant, heap[0].topic)) !== heap[0]) heapPop(heap)
+    return heap[0]
   }
 
   #deliver(entry, ev) {
@@ -255,8 +297,7 @@ export class Room {
   get events() { return this.#events.slice() }
 
   get state() {
-    const queue = [...this.#pending.values()].sort((a, b) =>
-      priorities.indexOf(a.urgency) - priorities.indexOf(b.urgency) || a.id - b.id)
+    const queue = [...this.#pending.values()].sort(compare)
     return {
       participants: [...this.#members],
       queue,
@@ -289,7 +330,7 @@ export class Room {
     const base = { participant, urgency, id: this.#nextId++, version: 1 }
     if (topic !== undefined) base.topic = topic
     const request = Object.freeze(base)
-    this.#pending.set(key, request)
+    this.#enqueue(key, request)
     this.#record('requested', request)
     this.#flush()
     return request
@@ -301,7 +342,7 @@ export class Room {
     if (this.#pending.get(key) !== request) return null
     checkPriority(urgency)
     const next = Object.freeze({ ...request, urgency, version: request.version + 1 })
-    this.#pending.set(key, next)
+    this.#enqueue(key, next)
     this.#record('revised', next)
     this.#flush()
     return next
@@ -319,7 +360,7 @@ export class Room {
 
   grant() {
     if (this.#turn) return null
-    const [request] = this.state.queue
+    const request = this.#head()
     if (!request) return null
     // Uma nova concessão explícita encerra a janela da intervenção anterior.
     if (this.#returnTurn) {

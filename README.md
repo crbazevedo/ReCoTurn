@@ -27,7 +27,7 @@ Live multi-agent conversations break when listening, reasoning, and speaking are
                                            ├── withdraw() (drop stale ideas cleanly)
                                            ▼
                                    grant() ─► start(returnTo?) ─► yieldTurn()
-                                           └─► append-only event log (replay / O(1) apply)
+                                           └─► append-only event log (replay via apply)
 ```
 
 ## Parallel Conversation Timeline
@@ -116,9 +116,15 @@ room.impress('A', 'draft note')
 if (refused) throw refused // not saved: discard this room, loadRoom again and redo the work
 ```
 
+## Cost of a Turn
+
+`node bench/grant.mjs` times 200 turns (`request`, `grant`, `yieldTurn`) and their replay through `apply()`. Measured on Node 24.24 (macOS) with 10, 1,000 and 10,000 participants, with and without an impression or a waiting request from each: **0.1–0.4 ms per 200 turns**, with no growth as the room grows. Timings vary by machine.
+
+Granting does not copy participants or impressions, or sort the queue; its cost is logarithmic in queue length (amortized). Reading `room.state` still copies everything and sorts, so avoid it on every event in a big room.
+
 ## What ReCoTurn Owns vs. Your App
 
-- **ReCoTurn owns:** turn protocol, urgency queue, revision/withdrawal validity, `pendingReturn` windows, strict `O(1)` `apply()`, deterministic `fromEvents()` replay, and single-writer JSONL persistence (`./store`). A session that missed another session's writes is refused: stop at the first refusal and reopen the room. Simultaneous writers are not supported.
+- **ReCoTurn owns:** turn protocol, urgency queue, revision/withdrawal validity, `pendingReturn` windows, strict `apply()`, deterministic `fromEvents()` replay, and single-writer JSONL persistence (`src/store.mjs`, exported as `./store`). A session that missed another session's writes is refused: stop at the first refusal and reopen the room. Simultaneous writers are not supported.
 - **Your app owns:** audio/text transport (WebRTC, Gemini Live, chat), LLM/decision prompts, UI rendering, and authentication.
 
 ## Repository Layout
