@@ -134,3 +134,20 @@ test('RCT-17 C1: evento igual gravado por outra sessão continua sendo recusado'
     assert.throws(() => a.sync(), RangeError)
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
+
+test('RCT-17 C1: falha antes de gravar não faz adotar o evento igual de outra sessão', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rc-rct17-'))
+  const file = join(dir, 'room.jsonl')
+  try {
+    const a = openOficinaRoom(P, file)
+    const b = openOficinaRoom(P, file)
+    a.room.room.impress('Lia', 'ok')
+    b.room.room.impress('Lia', 'ok')
+    b.sync()
+    fs.appendFileSync(file, '{"seq":2,') // b caiu no meio da gravação seguinte
+    assert.throws(() => a.sync(), /linha incompleta/)
+    loadRoom(file, P)
+    assert.throws(() => a.sync(), RangeError)
+    assert.equal(a.persistedCount, 0)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})

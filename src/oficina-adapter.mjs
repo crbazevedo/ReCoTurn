@@ -180,7 +180,7 @@ export function openOficinaRoom(participants, filePath) {
         try {
           append(filePath, evs[persistedCount])
         } catch (err) {
-          unsure = !(err instanceof RangeError) // a refusal writes nothing
+          unsure = err.writeAttempted === true // a refusal writes nothing
           throw err
         }
         persistedCount += 1

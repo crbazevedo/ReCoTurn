@@ -18,7 +18,11 @@ export function append(file, ev) {
     if (ev.seq !== next) {
       throw new RangeError(`Sequência inválida: o log espera ${next}, recebeu ${ev.seq}. Outra sessão pode ter gravado; recarregue com loadRoom`)
     }
-    appendFileSync(fd, JSON.stringify(ev) + '\n', { encoding: 'utf8', flush: true })
+    try {
+      appendFileSync(fd, JSON.stringify(ev) + '\n', { encoding: 'utf8', flush: true })
+    } catch (err) {
+      throw Object.assign(err, { writeAttempted: true }) // part or all of the line may be in the file
+    }
   } finally {
     closeSync(fd)
   }
