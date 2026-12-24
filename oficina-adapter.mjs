@@ -150,3 +150,31 @@ export function loadOficinaRoom(participants, filePath) {
   const room = loadRoom(filePath, participants)
   return OficinaRoom.fromEvents(participants, room.events)
 }
+
+import { append } from './store.mjs'
+
+/**
+ * ReCoTurn v0.2.0 auto-persisting JSONL wrapper (`RCT-09`):
+ * Opens or recovers an `OficinaRoom` from `filePath` and exposes `sync()` to
+ * append only newly emitted events to disk (idempotent cursor tracking).
+ */
+export function openOficinaRoom(participants, filePath) {
+  const room = loadOficinaRoom(participants, filePath)
+  let persistedCount = room.events.length
+  return {
+    room,
+    get persistedCount() {
+      return persistedCount
+    },
+    sync() {
+      const evs = room.events
+      let written = 0
+      for (let i = persistedCount; i < evs.length; i++) {
+        append(filePath, evs[i])
+        written += 1
+      }
+      persistedCount = evs.length
+      return written
+    }
+  }
+}

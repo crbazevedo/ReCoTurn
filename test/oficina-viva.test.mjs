@@ -138,3 +138,25 @@ test('v0.2.0: loadOficinaRoom hydrates from JSONL log and handles missing file c
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('RCT-09: openOficinaRoom syncs only new events idempotently across reopen', async () => {
+  const { mkdtempSync, rmSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const { openOficinaRoom } = await import('../oficina-adapter.mjs')
+
+  const dir = mkdtempSync(join(tmpdir(), 'rc-open-oficina-'))
+  try {
+    const file = join(dir, 'live.jsonl')
+    const h1 = openOficinaRoom(['Mod', 'Agent'], file)
+    h1.room.register(makeEntrada('Agent', 'Alpha', { urgencia: 'media' }), { id: '1', atitude: 'intervir' })
+    assert.ok(h1.sync() >= 1)
+    assert.equal(h1.sync(), 0)
+
+    const h2 = openOficinaRoom(['Mod', 'Agent'], file)
+    assert.equal(h2.room.activeTargets('Agent').length, 1)
+    assert.equal(h2.sync(), 0)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
