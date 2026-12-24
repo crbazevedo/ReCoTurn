@@ -1,39 +1,77 @@
-# ReCoTurn — Local SDK (`0.1.49`)
+# ReCoTurn
 
 [![CI](https://github.com/crbazevedo/ReCoTurn/actions/workflows/ci.yml/badge.svg)](https://github.com/crbazevedo/ReCoTurn/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-106452)](https://crbazevedo.github.io/ReCoTurn/)
 
-Minimal, zero-dependency, event-sourced turn-coordination room for humans and AI agents.
+**Everyone listens. Everyone thinks in parallel. Only the right participant takes the floor.**
 
-## Exports
-- `.` (`./room.mjs`) — `Room` class
-- `./store` (`./store.mjs`) — optional single-writer JSONL persistence (`append`, `loadRoom`)
+A minimal, zero-dependency, event-sourced turn-coordination room for humans and AI agents.
 
-## Core API (`Room`)
-- `impress(participant, text)` — record a concise impression (trimmed, max 280 chars) without granting a turn
-- `request(participant, urgency = 'media')` — request a turn (`alta | media | incerta | baixa`)
-- `revise(request, urgency)` / `withdraw(request)` — update or cancel an active pending request
-- `grant()` — explicitly grant the next queued turn (emits `returnExpired` before `granted` if a `pendingReturn` window was open)
-- `start(grant, { returnTo })` / `yieldTurn(turn)` / `resolveReturn({ relevant, turn })`
-- `Room.fromEvents(participants, events)` — reconstruct a live room from a validated event log
-- `room.apply(event)` — strict, atomic `O(1)` single-event application for replay and live replication
-- `room.subscribe(listener, { fromSeq })` — FIFO non-reentrant event subscription with catch-up cursor, async rejection isolation, and subscription-identity `off()`
+## Why ReCoTurn?
 
-## JSONL Persistence Recipe (`./store`)
+Live multi-agent conversations break when listening, reasoning, and speaking are fused into one blocking loop:
+
+| Problem | Direct ReCoTurn Answer |
+|---|---|
+| **Agents interrupt humans** | `impress()` records tentative thoughts *without* claiming a turn — separating thinking from speaking. |
+| **Replies go stale mid-conversation** | Agents `revise()` urgency or `withdraw()` pending requests as new chunks arrive, before ever speaking. |
+| **Agents talk over each other** | A decoupled room moderator grants the floor explicitly (`grant()` → `start()` → `yieldTurn()`), backed by a replayable event log. |
+
+## Cognitive Pipeline
+
+```text
+  [Agent Reasoning]                                      [ReCoTurn SDK]
+  listen continuously ──► impress() ──► hypothesis ──► request(urgency, topic?)
+                                           │
+                                           ├── revise()   (re-rank before speaking)
+                                           ├── withdraw() (drop stale ideas cleanly)
+                                           ▼
+                                   grant() ─► start(returnTo?) ─► yieldTurn()
+                                           └─► append-only event log (replay / O(1) apply)
+```
+
+## Parallel Conversation Timeline
+
+```text
+  Time ────────────────────────────────────────────────────────────────►
+  Human     : ████ speaking "Wait — let's discuss outage, not pricing" ██
+  Agent A   : ·· impress("pricing") ·· request(media) ·· withdraw() ✗
+  Agent B   : ·· impress("outage")  ·· request(alta)  ·············► ████ speaks
+  Room Log  : [impressed] [requested] [impressed] [requested] [withdrawn] [granted]
+```
+
+## 15-Line Quickstart
+
+Requires **Node.js >= 24**. Zero runtime dependencies.
+
 ```js
-import { append, loadRoom } from './store.mjs'
+import { Room } from './room.mjs'
 
-const room = loadRoom('room.jsonl', ['Lia', 'Rui', 'Bia'])
-let failure = null
-const persist = (ev) => {
-  if (failure) return
-  try { append('room.jsonl', ev) } catch (err) { failure = err }
-}
-room.subscribe(persist)
+const room = new Room(['Human', 'A', 'B'])
+
+room.impress('A', 'draft note on pricing')          // thinks silently, no turn claimed
+const old = room.request('A', 'media', { topic: 'pricing' })
+const urgent = room.request('B', 'alta', { topic: 'outage' })
+
+room.withdraw(old)                                  // A drops the stale reply
+const offer = room.grant()                          // B takes the floor
+const turn = room.start(offer, { returnTo: 'Human' })
+room.yieldTurn(turn)
+room.resolveReturn({ relevant: true })              // clean return window to Human
 ```
 
-## Verification
-```bash
-npm test
-```
-All `88` tests pass with zero external dependencies (`Node >= 24`).
+## What ReCoTurn Owns vs. Your App
+
+- **ReCoTurn owns:** turn protocol, urgency queue, revision/withdrawal validity, `pendingReturn` windows, strict `O(1)` `apply()`, deterministic `fromEvents()` replay, and single-writer JSONL persistence (`./store`).
+- **Your app owns:** audio/text transport (WebRTC, Gemini Live, chat), LLM/decision prompts, UI rendering, and authentication.
+
+## Repository Layout
+
+- Core runtime: `room.mjs`, `store.mjs`, `oficina-adapter.mjs` (plus matching `.d.ts` declarations — `src/` move tracked as a dedicated refactor PR).
+- `examples/` · `bench/` · `demo/` · `test/` · `verify.mjs`
+
+## Docs & Links
+
+- **GitHub Pages (manifesto, architecture, tutorials, use-case archetypes):** [crbazevedo.github.io/ReCoTurn](https://crbazevedo.github.io/ReCoTurn/)
+- **README Editorial Guidelines:** [`docs/readme-guidelines.md`](docs/readme-guidelines.md)
+- **Changelog:** [`CHANGELOG.md`](CHANGELOG.md) · **Verify:** `npm test && npm run verify`
