@@ -44,4 +44,22 @@ try {
 runStep('example:from-events', process.execPath, ['examples/example-from-events.mjs'])
 runStep('example:return-expired', process.execPath, ['examples/example-return-expired.mjs'])
 
+// 4. Subpath exports & openOficinaRoom persistence round-trip (RCT-14)
+const rct14Dir = mkdtempSync(join(tmpdir(), 'rc-verify-rct14-'))
+const rct14File = join(rct14Dir, 'oficina.jsonl')
+try {
+  const { openOficinaRoom } = await import('./src/oficina-adapter.mjs')
+  const opened = openOficinaRoom(['Lia', 'Rui'], rct14File)
+  opened.room.room.impress('Lia', 'persist me')
+  const written = opened.sync()
+  if (written !== 1) throw new Error(`Expected 1 written event, got ${written}`)
+  const reopened = openOficinaRoom(['Lia', 'Rui'], rct14File)
+  if (reopened.persistedCount !== 1 || reopened.room.state.impressions.Lia !== 'persist me') {
+    throw new Error('openOficinaRoom recovery mismatch')
+  }
+  console.log('[PASS] openOficinaRoom persistence + recovery')
+} finally {
+  rmSync(rct14Dir, { recursive: true, force: true })
+}
+
 console.log('ReCoTurn 0.1.49 verify: ALL CHECKS PASSED')
