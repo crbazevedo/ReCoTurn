@@ -45,7 +45,7 @@ Live multi-agent conversations break when listening, reasoning, and speaking are
 Requires **Node.js >= 24**. Zero runtime dependencies.
 
 ```js
-import { Room } from './room.mjs'
+import { Room } from './src/room.mjs'
 
 const room = new Room(['Human', 'A', 'B'])
 
@@ -67,7 +67,7 @@ room.resolveReturn({ relevant: true })              // clean return window to Hu
 
 ## Repository Layout
 
-- Core runtime: `room.mjs`, `store.mjs`, `oficina-adapter.mjs` (plus matching `.d.ts` declarations — `src/` move tracked as a dedicated refactor PR).
+- Core runtime: `src/room.mjs`, `src/store.mjs`, `src/oficina-adapter.mjs` (plus matching `.d.ts` declarations and backward-compatible subpath exports).
 - `examples/` · `bench/` · `demo/` · `test/` · `verify.mjs`
 
 ## Docs & Links
