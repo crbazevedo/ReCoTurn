@@ -29,9 +29,12 @@ function pendingKey(participant, topic) {
 function report(error, ev, onError) {
   try {
     if (!onError) throw error
-    onError(error, ev)
+    const res = onError(error, ev)
+    if (res && typeof res.then === 'function') res.then(undefined, (err) => report(err, ev))
   } catch (err) {
-    const text = `A room listener failed at event ${ev.seq}: ${err?.message ?? err}`
+    let detail = 'the error cannot be shown as text'
+    try { detail = String(err?.message ?? err) } catch { /* keep the default */ }
+    const text = `A room listener failed at event ${ev.seq}: ${detail}`
     if (globalThis.process?.emitWarning) process.emitWarning(text, 'ReCoTurnListenerError')
     else console.warn(text)
   }
