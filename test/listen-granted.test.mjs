@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('durante a oferta, a revisão alheia reordena a fila sem revogar a vez', () => {
   const room = new Room(['Lia', 'Rui', 'Bia'])

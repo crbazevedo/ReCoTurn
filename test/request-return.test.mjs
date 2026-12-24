@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('0.1.35: candidato ao retorno faz pedido próprio durante janela pendingReturn', () => {
   const room = new Room(['Lia', 'Rui', 'Bia'])

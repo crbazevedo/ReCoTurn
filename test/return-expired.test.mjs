@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('0.1.40: grant() efetivo durante pendingReturn emite returnExpired antes de granted', () => {
   const room = new Room(['Lia', 'Rui', 'Bia'])

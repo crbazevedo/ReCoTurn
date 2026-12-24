@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Room } from '../room.mjs'
-import { append, loadRoom } from '../store.mjs'
+import { Room } from '../src/room.mjs'
+import { append, loadRoom } from '../src/store.mjs'
 
 test('0.1.47: ida e volta JSONL com acento, \\n e continuidade returnExpired + granted', () => {
   const dir = mkdtempSync(join(tmpdir(), 'rc-store-'))

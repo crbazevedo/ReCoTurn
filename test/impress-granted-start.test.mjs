@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('depois da oferta, o titular imprime e ainda começa com a oferta original', () => {
   const room = new Room(['Lia', 'Rui', 'Bia'])

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('0.1.43: subscribe replica em tempo real inclusive returnExpired + granted', () => {
   const members = ['Lia', 'Rui', 'Bia']

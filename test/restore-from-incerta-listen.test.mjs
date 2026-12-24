@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('0.1.31: revisar de incerta para media durante fala ativa preserva ID, reordena fila e não interrompe turno', () => {
   const room = new Room(['Lia', 'Rui', 'Bia'])

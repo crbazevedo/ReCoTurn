@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('durante a oferta, revisar para incerta preserva o ID e não revoga a vez', () => {
   const room = new Room(['Lia', 'Rui', 'Bia'])

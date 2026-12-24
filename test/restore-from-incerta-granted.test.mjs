@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('0.1.30: revisar de incerta para media durante a oferta preserva ID, reordena fila e mantém oferta', () => {
   const room = new Room(['Lia', 'Rui', 'Bia'])

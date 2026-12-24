@@ -4,20 +4,23 @@
   "private": true,
   "type": "module",
   "description": "Sala local de coordenação de turnos ReCoTurn. Versão 0.1.49 (verify unificado + replay), sem publicação.",
-  "main": "./room.mjs",
+  "main": "./src/room.mjs",
   "exports": {
     ".": {
-      "types": "./room.d.ts",
-      "default": "./room.mjs"
+      "types": "./src/room.d.ts",
+      "default": "./src/room.mjs"
     },
     "./store": {
-      "types": "./store.d.ts",
-      "default": "./store.mjs"
+      "types": "./src/store.d.ts",
+      "default": "./src/store.mjs"
     },
     "./oficina": {
-      "types": "./oficina-adapter.d.ts",
-      "default": "./oficina-adapter.mjs"
-    }
+      "types": "./src/oficina-adapter.d.ts",
+      "default": "./src/oficina-adapter.mjs"
+    },
+    "./room.mjs": "./src/room.mjs",
+    "./store.mjs": "./src/store.mjs",
+    "./oficina-adapter.mjs": "./src/oficina-adapter.mjs"
   },
   "engines": {
     "node": ">=24"
@@ -69,5 +72,5 @@
     "example:from-events": "node examples/example-from-events.mjs",
     "bench": "node bench/bench.mjs"
   },
-  "types": "./room.d.ts"
+  "types": "./src/room.d.ts"
 }

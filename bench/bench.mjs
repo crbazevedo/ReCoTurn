@@ -1,5 +1,5 @@
 import { performance } from 'node:perf_hooks'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 function benchReplay(count) {
   const members = ['Lia', 'Rui', 'Bia']

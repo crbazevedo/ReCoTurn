@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('0.1.46: catch-up reentrante com backlog 1,2,3 e mutação gerando 4 entrega 1,2,3,4 em ordem', () => {
   const room = new Room(['Lia', 'Rui'])

@@ -9,5 +9,8 @@
     "strict": true,
     "skipLibCheck": true
   },
-  "include": ["*.d.ts", "*.mjs"]
+  "include": [
+    "src/*.d.ts",
+    "src/*.mjs"
+  ]
 }

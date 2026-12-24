@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('com a sala livre, revisar para incerta preserva o ID e fica entre media e baixa', () => {
   const room = new Room(['Lia', 'Rui', 'Bia'])

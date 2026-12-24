@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 test('start repetido sobre o turno ativo devolve null sem novo evento', () => {
   const room = new Room(['Lia', 'Rui', 'Bia'])

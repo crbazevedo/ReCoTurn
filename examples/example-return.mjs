@@ -1,5 +1,5 @@
 // Retorno opcional já documentado. Não concede a vez nem reordena a fila.
-import { Room } from '../room.mjs'
+import { Room } from '../src/room.mjs'
 
 const room = new Room(['Produto', 'Qualidade', 'Engenharia'])
 room.request('Qualidade')
