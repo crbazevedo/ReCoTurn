@@ -1,3 +1,4 @@
+import { closeSync, fsyncSync, openSync } from 'node:fs'
 import { Room } from './room.mjs'
 
 const URGENCY_RANK = { alta: 0, media: 1, incerta: 2, baixa: 3 }
@@ -47,8 +48,9 @@ export class OficinaRoom {
   }
 
   /** The request really queued for this key; a copy kept here would go stale when the room is used directly. */
-  #queued(key) {
-    return this.#room.state.queue.find(req => req.topic && this.#key(req.participant, req.topic) === key)
+  #queued(key, topic) {
+    const same = this.#room.state.queue.filter(req => req.topic && this.#key(req.participant, req.topic) === key)
+    return same.find(req => req.topic === topic) ?? same[0]
   }
 
   activeTargets(autor) {
@@ -67,7 +69,7 @@ export class OficinaRoom {
     this.#room.impress(autor, summarize(impressao, impressao.alvo))
 
     if (atitude === 'retirar' || impressao.estado === 'retirada') {
-      this.#room.withdraw(this.#queued(key))
+      this.#room.withdraw(this.#queued(key, impressao.alvo))
       return { action: 'withdrawn', alvo: impressao.alvo }
     }
 
@@ -75,7 +77,7 @@ export class OficinaRoom {
       return { action: 'impressed_only', alvo: impressao.alvo }
     }
 
-    const current = this.#queued(key)
+    const current = this.#queued(key, impressao.alvo)
     if (current) {
       const next = this.#room.revise(current, urgency)
       return { action: 'revised', token: next }
@@ -152,6 +154,18 @@ import { append } from './store.mjs'
 export function openOficinaRoom(participants, filePath) {
   const room = loadOficinaRoom(participants, filePath)
   let persistedCount = room.events.length
+  let unsure = false // the last write failed, and part or all of it may be in the file
+
+  // Drops a line written halfway. A line written whole is flushed again, and only then counts.
+  function settle(ev) {
+    const saved = loadRoom(filePath, participants).events[persistedCount]
+    if (saved && JSON.stringify(saved) === JSON.stringify(ev)) {
+      const fd = openSync(filePath, 'r+')
+      try { fsyncSync(fd) } finally { closeSync(fd) }
+      persistedCount += 1
+    }
+    unsure = false
+  }
   return {
     room,
     get persistedCount() {
@@ -162,15 +176,11 @@ export function openOficinaRoom(participants, filePath) {
       const from = persistedCount
       // Counted one by one, so a failure midway never writes an event twice.
       while (persistedCount < evs.length) {
+        if (unsure) { settle(evs[persistedCount]); continue }
         try {
           append(filePath, evs[persistedCount])
         } catch (err) {
-          // Loading drops a line written halfway, so a retry can append. A line written whole before
-          // the error counts as written, or every retry would be out of sequence.
-          try {
-            const saved = loadRoom(filePath, participants).events[persistedCount]
-            if (saved && JSON.stringify(saved) === JSON.stringify(evs[persistedCount])) persistedCount += 1
-          } catch { /* keep the original error */ }
+          unsure = !(err instanceof RangeError) // a refusal writes nothing
           throw err
         }
         persistedCount += 1

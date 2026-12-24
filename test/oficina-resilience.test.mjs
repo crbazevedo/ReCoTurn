@@ -91,3 +91,46 @@ test('RCT-17 C3: pedido já concedido ou retirado por outro caminho vira um pedi
   assert.equal(res.action, 'requested')
   assert.equal(r.state.queue.length, 1)
 })
+
+test('RCT-17 C3: pedidos que só diferem em maiúsculas não se confundem', () => {
+  const r = new OficinaRoom(P)
+  const a = { autor: 'Rui', impressao: { alvo: 'a', urgencia: 'baixa' } }
+  r.register(a, { atitude: 'intervir' })
+  r.room.request('Rui', 'alta', { topic: 'A' })
+  r.register(a, { atitude: 'retirar' })
+  assert.deepEqual(r.state.queue.map((q) => q.topic), ['A'])
+})
+
+test('RCT-17 C1: evento só conta como gravado depois de um flush que deu certo', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rc-rct17-'))
+  const file = join(dir, 'room.jsonl')
+  const real = { append: fs.appendFileSync, fsync: fs.fsyncSync }
+  try {
+    const s = openOficinaRoom(P, file)
+    s.room.room.impress('Lia', 'um')
+    fs.appendFileSync = (fd, data) => { writeSync(fd, data); throw new Error('EIO') }
+    fs.fsyncSync = () => { throw new Error('EIO de novo') }
+    syncBuiltinESMExports()
+    try {
+      assert.throws(() => s.sync(), /EIO/)
+      assert.throws(() => s.sync(), /EIO de novo/)
+      assert.equal(s.persistedCount, 0)
+    } finally { fs.appendFileSync = real.append; fs.fsyncSync = real.fsync; syncBuiltinESMExports() }
+    assert.equal(s.sync(), 1)
+    assert.equal(loadRoom(file, P).events.length, 1)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('RCT-17 C1: evento igual gravado por outra sessão continua sendo recusado', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rc-rct17-'))
+  const file = join(dir, 'room.jsonl')
+  try {
+    const a = openOficinaRoom(P, file)
+    const b = openOficinaRoom(P, file)
+    a.room.room.impress('Lia', 'ok')
+    b.room.room.impress('Lia', 'ok')
+    assert.equal(b.sync(), 1)
+    assert.throws(() => a.sync(), RangeError)
+    assert.throws(() => a.sync(), RangeError)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
