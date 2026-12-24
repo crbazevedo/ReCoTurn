@@ -5,6 +5,7 @@
 - `openOficinaRoom().sync()` counts each event as it is written, so a failure midway no longer writes events twice.
 - Aligned the `Room` and `OficinaRoom` type declarations with the runtime, without the `[key: string]: unknown` escape hatch in `OficinaRoom`, and added a type sample checked by CI.
 - Added `room.interrupt(turn, by)`: ends the current turn and gives `by` the floor in a single `interrupted` event, with `returnTo` set to whoever was cut off (`RCT-18`).
+- Added `bench/interrupt.mjs`: scores a decision function on real interruptions and on backchannels, apart, with synthetic conversations (`RCT-20`).
 - Existing logs replay unchanged; older versions reject logs containing `interrupted` instead of misreading them.
 
 ## 0.1.48

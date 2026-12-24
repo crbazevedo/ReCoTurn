@@ -82,6 +82,19 @@ if (name) {
 
 `interrupted` ends one turn and opens the next, with no `yielded`, `granted` or `started`. The queue is untouched: a request the human already had stays there, even without a topic (an exception to `request()`, which never queues a duplicate of the current turn). If they have already said it, call `withdraw()`.
 
+### Benchmark Your Decision
+
+`node bench/interrupt.mjs` scores three simple policies (always yield, never yield, a word list) on scripted conversations with 2 to 5 speakers. To score your own, sync or async:
+
+```js
+import { benchInterrupt } from './bench/interrupt.mjs'
+
+const decide = ({ participant, text }, { speaker, saying, participants, history }) => text.startsWith('wait')
+console.log(JSON.stringify(await benchInterrupt(decide), null, 2)) // true yields the floor
+```
+
+It reports how often the floor was yielded to real interruptions (higher is better) and to backchannels like "uh-huh" (lower is better), always apart. **The conversations are synthetic and hand-written: the numbers say nothing about real speech or audio.** `saying` is the speaker's whole line, and the floor always goes back to them, so every policy hears the same script. Motivated by [arXiv:2610.20172](https://arxiv.org/abs/2610.20172); not a reproduction of it.
+
 ## What ReCoTurn Owns vs. Your App
 
 - **ReCoTurn owns:** turn protocol, urgency queue, revision/withdrawal validity, `pendingReturn` windows, strict `O(1)` `apply()`, deterministic `fromEvents()` replay, and single-writer JSONL persistence (`./store`). A session that missed another session's writes is refused: stop at the first refusal and reopen the room. Simultaneous writers are not supported.
