@@ -20,15 +20,21 @@ export interface ActiveTurn extends RoomRequest {
 export interface RoomEvent {
   readonly seq: number
   readonly type: string
-  readonly participant?: string
+  readonly participant: string
   readonly [key: string]: unknown
 }
 
+export interface RoomImpression {
+  readonly participant: string
+  readonly text: string
+}
+
 export interface RoomState {
+  readonly participants: ReadonlyArray<string>
   readonly turn: GrantedTurn | ActiveTurn | null
   readonly queue: ReadonlyArray<RoomRequest>
   readonly pendingReturn: string | null
-  readonly impressions: Record<string, string>
+  readonly impressions: Readonly<Record<string, string>>
 }
 
 export interface SubscribeOptions {
@@ -42,8 +48,8 @@ export class Room {
   readonly state: RoomState
   apply(ev: RoomEvent): RoomEvent
   subscribe(listener: (ev: RoomEvent) => void, options?: SubscribeOptions): () => void
-  impress(participant: string, text: string): RoomEvent | null
-  request(participant: string, urgency: Urgency, options?: { topic?: string }): RoomRequest | null
+  impress(participant: string, text: string): RoomImpression
+  request(participant: string, urgency?: Urgency, options?: { topic?: string }): RoomRequest | null
   revise(request: RoomRequest, urgency: Urgency): RoomRequest | null
   withdraw(request: RoomRequest): boolean
   grant(): GrantedTurn | null

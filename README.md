@@ -84,7 +84,7 @@ if (name) {
 
 ## What ReCoTurn Owns vs. Your App
 
-- **ReCoTurn owns:** turn protocol, urgency queue, revision/withdrawal validity, `pendingReturn` windows, strict `O(1)` `apply()`, deterministic `fromEvents()` replay, and single-writer JSONL persistence (`./store`).
+- **ReCoTurn owns:** turn protocol, urgency queue, revision/withdrawal validity, `pendingReturn` windows, strict `O(1)` `apply()`, deterministic `fromEvents()` replay, and single-writer JSONL persistence (`./store`). A session that missed another session's writes is refused: stop at the first refusal and reopen the room. Simultaneous writers are not supported.
 - **Your app owns:** audio/text transport (WebRTC, Gemini Live, chat), LLM/decision prompts, UI rendering, and authentication.
 
 ## Repository Layout
