@@ -54,6 +54,7 @@ export class Room {
   withdraw(request: RoomRequest): boolean
   grant(): GrantedTurn | null
   start(grant: GrantedTurn, options?: { returnTo?: string }): ActiveTurn | null
+  interrupt(turn: GrantedTurn | ActiveTurn, by: string): ActiveTurn | null
   yieldTurn(turn: GrantedTurn | ActiveTurn): boolean
   resolveReturn(input: { relevant: boolean; turn?: ActiveTurn }): string | null
 }

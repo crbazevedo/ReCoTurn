@@ -139,6 +139,16 @@ export class Room {
         this.start(this.#turn, ev.returnTo !== undefined ? { returnTo: ev.returnTo } : undefined)
         return this.#events[idx]
       }
+      case 'interrupted': {
+        if (!this.#turn || this.#turn.id !== ev.interrupted || this.#turn.participant !== ev.returnTo)
+          throw new RangeError('Interrupção inválida no log')
+        if (ev.id !== this.#nextId) throw new RangeError('ID inválido no log')
+        if (ev.version !== 1 || ev.urgency !== 'alta' || ev.phase !== 'active' || ev.topic !== undefined)
+          throw new RangeError('Vez divergente em interrupted')
+        const idx = this.#events.length
+        this.interrupt(this.#turn, ev.participant)
+        return this.#events[idx]
+      }
       case 'yielded': {
         if (!this.#turn || this.#turn.id !== ev.id || this.#turn.participant !== ev.participant)
           throw new RangeError('Cessão inválida no log')
@@ -318,6 +328,20 @@ export class Room {
     this.#record('started', frozen)
     this.#flush()
     return frozen
+  }
+
+  interrupt(turn, by) {
+    if (!turn || this.#turn !== turn) return null
+    if (!this.#members.has(by) || by === turn.participant)
+      throw new RangeError('Quem interrompe deve ser outro participante da sala')
+    // A vez passa direto, sem momento livre; a urgência só cumpre o tipo, não passa pela fila.
+    const active = Object.freeze({
+      participant: by, urgency: 'alta', id: this.#nextId++, version: 1, phase: 'active', returnTo: turn.participant
+    })
+    this.#turn = active
+    this.#record('interrupted', { ...active, interrupted: turn.id })
+    this.#flush()
+    return active
   }
 
   yieldTurn(turn) {
