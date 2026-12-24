@@ -75,7 +75,7 @@ room.yieldTurn(human)
 const name = room.resolveReturn({ relevant: true })      // only the name of who was cut off
 if (name) {
   const cut = room.events.find((ev) => ev.type === 'interrupted' && ev.id === human.id)
-  const { urgency, topic } = room.events.find((ev) => ev.id === cut.interrupted)
+  const { urgency, topic } = room.events.findLast((ev) => ev.id === cut.interrupted) // as last revised
   room.request(name, urgency, { topic })                 // back in the queue, same topic
 }
 ```
